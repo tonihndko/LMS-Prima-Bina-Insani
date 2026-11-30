@@ -8,3 +8,8 @@ generated/
 next-env.d.ts
 *.tsbuildinfo
 .DS_Store
+
+# Claude Code (pengaturan pribadi per laptop)
+.claude/settings.local.json
+.impeccable/
+.taste-skill/

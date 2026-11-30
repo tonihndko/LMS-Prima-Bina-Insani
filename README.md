@@ -58,3 +58,20 @@ Berkas demo disimpan di PostgreSQL. Unduhan materi memerlukan akses kelas. Lampi
 Jalankan `npm run check` untuk pemeriksaan TypeScript dan `npm run build` untuk build produksi. `npm run start` menjalankan hasil build pada alamat demo yang sama.
 
 Stack web mengikuti project plan ASAH dengan Next.js, React, dan PostgreSQL. Prisma mengakses basis data dan Better Auth mengelola login serta sesi. Analisis dan pelatihan model berada pada tahap berikutnya. Rencana serving model mengikuti project plan dengan Python dan FastAPI.
+
+## Skill Claude Code untuk desain dan animasi
+
+Repo ini sudah menyiapkan skill desain dan animasi untuk Claude Code. Saat repo
+dibuka di Claude Code, terima ajakan memasang plugin dan server MCP dari proyek.
+
+| Skill | Dari | Dipasang lewat |
+| --- | --- | --- |
+| `impeccable` (`/impeccable polish`, `audit`, `critique`, dll.) | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | plugin, `.claude/settings.json` |
+| `design-taste-frontend` | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | plugin, `.claude/settings.json` |
+| `gsap-core`, `gsap-react`, `gsap-scrolltrigger`, dll. | [greensock/gsap-skills](https://github.com/greensock/gsap-skills) (resmi) | plugin, `.claude/settings.json` |
+| `motion` + agen `motion-reviewer` | [motiondivision/ai-kit](https://github.com/motiondivision/ai-kit) (resmi) | `.claude/skills/motion`, server MCP di `.mcp.json` |
+| `design-md` (84 contoh DESIGN.md) | [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) | `.claude/skills/design-md` |
+
+Kalau plugin belum muncul, jalankan `/plugin` di Claude Code lalu pasang dari
+marketplace `impeccable`, `taste-skill`, dan `gsap-skills`. Pustaka `gsap` dan
+`motion` belum ditambahkan ke `package.json`; skill-nya hanya panduan untuk Claude.
