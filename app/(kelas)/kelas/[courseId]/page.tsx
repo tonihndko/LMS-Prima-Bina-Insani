@@ -8,6 +8,7 @@ import { getCourse, requireUser } from "@/lib/access";
 import { db } from "@/lib/db";
 import { latestReviewByStudent } from "@/lib/evaluation";
 import { coursePath, lastNDays } from "@/lib/presentation";
+import { Count } from "@/components/ui/corbel";
 
 export const metadata = { title: "Dashboard kelas" };
 
@@ -77,7 +78,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
         {isTeacher && <Link className="button primary" href={coursePath(courseId) + "/latihan/baru"}><span aria-hidden="true">+</span> Buat latihan</Link>}
       </header>
       <div className="stats stats-four" aria-label="Ringkasan kelas">
-        {counts.map(([label, count, note]) => <article key={label} className="stat"><span>{label}</span><strong>{count}</strong>{note && <small>{note}</small>}</article>)}
+        {counts.map(([label, count, note]) => <article key={label} className="stat"><span>{label}</span><strong>{typeof count === "number" ? <Count value={count} /> : count}</strong>{note && <small>{note}</small>}</article>)}
       </div>
       {isTeacher && (
         <section className="panel activity-panel" aria-labelledby="pengumpulan">

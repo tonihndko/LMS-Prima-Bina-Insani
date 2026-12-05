@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { courseAccess, requireUser } from "@/lib/access";
 import { db } from "@/lib/db";
 import { assignmentPath, coursePath, displayDate } from "@/lib/presentation";
+import { Count } from "@/components/ui/corbel";
 
 export const metadata = { title: "Kelas saya" };
 
@@ -100,7 +101,7 @@ async function TeacherHome({ user }: { user: Viewer }) {
         <p className="muted">Jawaban yang perlu dinilai dan kelas yang kamu ajar.</p>
       </header>
       <div className="stats stats-four" aria-label="Ringkasan pengajar">
-        {stats.map(([label, value]) => <article className="stat" key={label}><span>{label}</span><strong>{value}</strong></article>)}
+        {stats.map(([label, value]) => <article className="stat" key={label}><span>{label}</span><strong><Count value={value} /></strong></article>)}
       </div>
       <section className="section" aria-labelledby="perlu-dinilai">
         <div className="section-heading"><h2 id="perlu-dinilai">Perlu dinilai</h2></div>

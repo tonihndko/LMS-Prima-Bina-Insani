@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AgreementTable, countPass, Donut, PassStackBar, ScoreBars } from "@/components/charts";
+import { AgreementTable, countPass, PassStackBar, ScoreBars } from "@/components/charts";
+import { Count, Gauge } from "@/components/ui/corbel";
 import { Flash } from "@/components/flash";
 import { PassBadge } from "@/components/pass-status";
 import { requireAdmin } from "@/lib/access";
@@ -55,7 +56,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <Link className="button on-banner" href="/admin/akun">Kelola akun</Link>
       </header>
       <div className="stats" aria-label="Ringkasan administrasi">
-        {stats.map(([label, value]) => <article className="stat" key={label}><span>{label}</span><strong>{value}</strong></article>)}
+        {stats.map(([label, value]) => <article className="stat" key={label}><span>{label}</span><strong><Count value={value} /></strong></article>)}
       </div>
       <section className="section" aria-labelledby="rekap-kelas">
         <div className="section-heading section-toolbar">
@@ -129,7 +130,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <h2 id="progres-penilaian">Progres penilaian</h2>
         </div>
         <div className="panel chart-panel">
-          <Donut value={allScores.length} total={allSubmissions.length} label="Jawaban dinilai" />
+          <Gauge value={allScores.length} total={allSubmissions.length} label="Jawaban dinilai" caption={`${allScores.length} dari ${allSubmissions.length} jawaban dinilai`} />
           <div>
             <ScoreBars scores={allScores} />
             {!allScores.length && <p className="empty">Belum ada nilai yang tersimpan.</p>}

@@ -29,6 +29,12 @@ export function ScoreBars({ scores }: { scores: number[] }) {
   return (
     <figure className="chart bars">
       <svg viewBox="0 0 300 180" role="img" aria-label={`Distribusi ${scores.length} nilai`}>
+        <defs>
+          <pattern id="cb-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+            <rect width="7" height="7" fill="rgba(37, 99, 235, .06)" />
+            <line className="bars-hatch-line" x1="0" y1="0" x2="0" y2="7" />
+          </pattern>
+        </defs>
         {[0, 0.5, 1].map((line) => (
           <line key={line} className="bars-grid" x1="0" x2="300"
             y1={20 + line * 140} y2={20 + line * 140} />
@@ -37,8 +43,8 @@ export function ScoreBars({ scores }: { scores: number[] }) {
           const height = max ? (count / max) * 140 : 0;
           return (
             <g key={index}>
-              <rect className="bars-value" x={index * 30 + 4} y={160 - height}
-                width="22" height={height} rx="3" />
+              <rect className={"bars-value" + (count === max ? " is-top" : "")} x={index * 30 + 4} y={160 - height}
+                width="22" height={height} rx="11" />
               <text className="bars-label" x={index * 30 + 15} y={175} textAnchor="middle">
                 {index * 10}
               </text>

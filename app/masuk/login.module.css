@@ -8,7 +8,7 @@
 .body {
   display: grid;
   grid-template-rows: auto 1fr auto;
-  padding: clamp(24px, 3.5vw, 52px);
+  padding: clamp(24px, 3.5vw, 48px);
 }
 
 .brand {
@@ -23,7 +23,7 @@
 
 .brand > span, .support {
   color: var(--muted);
-  font-size: .82rem;
+  font-size: .8125rem;
 }
 
 .content {
@@ -39,18 +39,18 @@
 .card h1 {
   color: var(--pine);
   font-size: clamp(2rem, 3.4vw, 2.625rem);
-  letter-spacing: -.045em;
+  letter-spacing: -.02em;
 }
 
 .intro {
-  margin-top: 10px;
+  margin-top: 8px;
   color: var(--muted);
-  font-size: .92rem;
+  font-size: .875rem;
 }
 
 .card :global(.stack-form) {
   gap: 16px;
-  margin-top: 28px;
+  margin-top: 32px;
 }
 
 .card :global(.stack-form) > [aria-live]:empty {
@@ -64,10 +64,10 @@
 
 .card :global(.stack-form) input {
   min-height: 48px;
-  padding-inline: 13px;
-  border-color: #d7dfe9;
+  padding-inline: 12px;
+  border-color: var(--color-input);
   border-radius: 10px;
-  background: #fff;
+  background: var(--paper);
   font-size: 1rem;
   box-shadow: none;
 }
@@ -78,7 +78,7 @@
 
 .card :global(.stack-form) input:focus-visible {
   border-color: var(--primary);
-  outline: 2px solid #bfdbfe;
+  outline: 2px solid color-mix(in srgb, var(--primary) 35%, transparent);
   outline-offset: 1px;
 }
 
@@ -87,9 +87,9 @@
   inset-inline-end: 4px;
   height: auto;
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
-  color: #5b6779;
+  color: var(--muted);
 }
 
 .card :global(.stack-form) button[type="button"]:hover { background: var(--mist); }
@@ -102,14 +102,14 @@
 .card button[type="submit"] {
   width: 100%;
   min-height: 48px;
-  margin-top: 5px;
+  margin-top: 4px;
 }
 
 .demo {
   margin-top: 24px;
   border-top: 1px solid var(--line);
   padding-top: 12px;
-  font-size: .82rem;
+  font-size: .8125rem;
 }
 
 .demo summary {
@@ -120,7 +120,7 @@
   min-height: 40px;
   color: var(--primary-dark);
   cursor: pointer;
-  font-weight: 650;
+  font-weight: 600;
   list-style: none;
 }
 
@@ -141,11 +141,11 @@
 .demo dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px 14px;
-  margin: 7px 0 0;
+  gap: 8px 16px;
+  margin: 8px 0 0;
   border-radius: 10px;
   padding: 12px;
-  background: #f4f7fb;
+  background: var(--canvas);
 }
 
 .demo dt { color: var(--muted); }
@@ -169,28 +169,19 @@
 .heroCopy h2 {
   font-size: clamp(2.15rem, 4vw, 4rem);
   line-height: 1.06;
-  letter-spacing: -.055em;
+  letter-spacing: -.025em;
 }
 
 .heroCopy p {
   max-width: 36ch;
-  margin-top: 15px;
-  color: #e4edff;
-  font-size: clamp(.94rem, 1.3vw, 1.08rem);
-}
-
-.heroLine { display: grid; color: #bfdbfe; }
-.heroLine > span { grid-area: 1 / 1; }
-.heroTyping { display: none; }
-
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  .heroText { color: transparent; }
-  .heroTyping { display: block; }
+  margin-top: 16px;
+  color: rgb(255 255 255 / .85);
+  font-size: clamp(.9375rem, 1.3vw, 1.0625rem);
 }
 
 @media (width < 768px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
-  .body { padding: 25px clamp(22px, 6vw, 42px); }
+  .body { padding: 24px clamp(24px, 6vw, 40px); }
   .hero { display: none; }
   .support { text-align: center; }
 }
