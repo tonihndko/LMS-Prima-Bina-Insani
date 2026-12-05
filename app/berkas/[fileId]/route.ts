@@ -15,6 +15,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
       id: fileId,
       OR: [
         { material: { course } },
+        { assignment: { course } },
         { submission: { assignment: { course }, ...(user.role === "STUDENT" ? { studentId: user.id } : {}) } },
       ],
     },

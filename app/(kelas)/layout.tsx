@@ -1,28 +1,48 @@
 import type { ReactNode } from "react";
+import { LogOut } from "lucide-react";
 import { logout } from "@/app/actions";
-import { PortalNav } from "@/components/portal-nav";
+import { DockNav, PortalNav } from "@/components/portal-nav";
 import { Brand } from "@/components/brand";
 import { requireUser } from "@/lib/access";
 
 export default async function ClassroomLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
   const isAdmin = user.role === "ADMIN";
+  const isTeacher = user.role === "TEACHER";
   const home = isAdmin ? "/admin" : "/kelas";
   const label = { ADMIN: "Admin", TEACHER: "Pengajar", STUDENT: "Peserta" }[user.role];
+  const initial = user.name.slice(0, 1).toUpperCase();
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      <div className="cb-mesh" aria-hidden="true"><i /><i /><i /></div>
+      <header className="cb-topbar">
         <Brand href={home} />
-        <PortalNav isAdmin={isAdmin} />
-        <div className="sidebar-foot">
-          <span className="demo-indicator"><i /> Data simulasi</span>
-          <div className="account">
-            <span className="avatar" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>
-            <div><strong>{user.name}</strong><small>{label}</small></div>
-          </div>
-          <form action={logout}><button className="logout" type="submit">Keluar</button></form>
+        <div className="cb-topbar-tabs"><PortalNav isAdmin={isAdmin} isTeacher={isTeacher} /></div>
+        <div className="cb-topbar-end">
+          <span className="cb-live" title="Data di LMS ini adalah data simulasi"><i aria-hidden="true" />Data simulasi</span>
+          <span className="cb-account">
+            <span className="cb-account-text"><strong>{user.name}</strong><small>{label}</small></span>
+            <span className="avatar" aria-hidden="true">{initial}</span>
+          </span>
         </div>
-      </aside>
+      </header>
+      {/* Dock: pill gelap di tepi kiri (layar lebar), bilah di bawah (layar sempit) */}
+      <div className="cb-dock-wrap">
+        <nav className="cb-dock" aria-label="Akun dan navigasi">
+          <DockNav isAdmin={isAdmin} isTeacher={isTeacher} />
+          <span className="cb-dock-btn cb-dock-me" title={user.name + " · " + label}>
+            <span className="cb-dock-avatar" aria-hidden="true">{initial}</span>
+            <span className="sr-only">Masuk sebagai {user.name}, {label}</span>
+            <span className="cb-tipr">{user.name} · {label}</span>
+          </span>
+          <form action={logout}>
+            <button className="cb-dock-btn" type="submit" aria-label="Keluar">
+              <LogOut size={18} aria-hidden="true" />
+              <span className="cb-tipr">Keluar</span>
+            </button>
+          </form>
+        </nav>
+      </div>
       <main id="konten" className="workspace">
         <div className="container">{children}</div>
       </main>

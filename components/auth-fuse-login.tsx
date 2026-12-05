@@ -1,4 +1,4 @@
-import { Input, PasswordInput, Typewriter } from "@/components/ui/auth-fuse";
+import { Input, PasswordInput } from "@/components/ui/auth-fuse";
 import { ActionForm } from "@/components/action-form";
 import styles from "@/app/masuk/login.module.css";
 
@@ -7,13 +7,7 @@ export function AuthHero() {
     <section className={styles.hero} aria-labelledby="login-hero-title">
       <div className={styles.heroCopy}>
         <h2 id="login-hero-title">
-          Belajar di{" "}
-          <span className={styles.heroLine}>
-            <span className={styles.heroText}>satu ruang.</span>
-            <span className={styles.heroTyping} aria-hidden="true">
-              <Typewriter text="satu ruang." speed={65} cursor="" />
-            </span>
-          </span>
+          Belajar di<br />satu ruang
         </h2>
         <p>Akses materi, kumpulkan latihan, dan pantau progres belajarmu.</p>
       </div>

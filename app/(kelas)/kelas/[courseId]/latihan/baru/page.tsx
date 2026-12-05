@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createAssignment } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
+import { FileField } from "@/components/file-field";
 import { getTeachingCourse, requireUser } from "@/lib/access";
 import { coursePath } from "@/lib/presentation";
 
@@ -25,6 +26,7 @@ export default async function CreateAssignmentPage({ params }: { params: Promise
           <label htmlFor="instructions">Instruksi<textarea id="instructions" name="instructions" rows={7} maxLength={4000} required /></label>
           <label htmlFor="dueAt">Tenggat (opsional, WIB)<input id="dueAt" name="dueAt" type="datetime-local" /></label>
           <p className="muted small">Jawaban setelah tenggat tetap diterima dan ditandai terlambat.</p>
+          <FileField label="Berkas detail tugas (opsional)" />
         </ActionForm>
       </section>
     </>

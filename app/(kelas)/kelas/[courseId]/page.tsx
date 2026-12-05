@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AssignmentList } from "@/components/assignment-list";
-import { Donut, Sparkline } from "@/components/charts";
+import { ActivityBars, AgreementTable, countPass, PassStackBar, ProgressCell, ScoreStrip } from "@/components/charts";
 import { Flash } from "@/components/flash";
 import { PassBadge } from "@/components/pass-status";
 import { listAssignments } from "@/lib/classroom";
@@ -8,6 +8,7 @@ import { getCourse, requireUser } from "@/lib/access";
 import { db } from "@/lib/db";
 import { latestReviewByStudent } from "@/lib/evaluation";
 import { coursePath, lastNDays } from "@/lib/presentation";
+import { Count } from "@/components/ui/corbel";
 
 export const metadata = { title: "Dashboard kelas" };
 
@@ -36,44 +37,67 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
 
   const submissions = assignments.flatMap((assignment) => assignment.submissions);
   const graded = submissions.filter(({ score }) => score !== null).length;
-  const daily = lastNDays(14).map((day) =>
+  const days = lastNDays(14);
+  const daily = days.map((day) =>
     submissions.filter(({ submittedAt }) => {
       const date = new Date(submittedAt);
       return date >= day && date < new Date(day.getTime() + 86_400_000);
     }).length
   );
-  const counts = [
-    ["Latihan tersedia", assignments.length],
-    ["Jawaban terkumpul", submissions.length],
-    ["Jawaban dinilai", graded],
-    ...(isTeacher ? [] : [["Materi selesai", completions.length + " / " + materialCount]]),
-  ];
+  const gradedPct = submissions.length ? Math.round((graded / submissions.length) * 100) : 0;
+  const counts: [string, string | number, string?][] = isTeacher
+    ? [
+        ["Peserta", enrollments.length],
+        ["Latihan tersedia", assignments.length],
+        ["Jawaban terkumpul", submissions.length],
+        ["Jawaban dinilai", graded + " / " + submissions.length, gradedPct + "% dari jawaban terkumpul"],
+      ]
+    : [
+        ["Latihan tersedia", assignments.length],
+        ["Jawaban terkumpul", submissions.length],
+        ["Jawaban dinilai", graded],
+        ["Materi selesai", completions.length + " / " + materialCount],
+      ];
+
+  const decisions = countPass(enrollments.map(({ studentId }) => review?.evaluation.get(studentId)));
+  const pairs = enrollments.flatMap(({ studentId }) => {
+    const prediction = review?.prediction.get(studentId);
+    const decision = review?.evaluation.get(studentId);
+    return prediction && decision ? [{ prediction, decision }] : [];
+  });
 
   return (
     <>
       <Flash ok={ok} />
       <header className="course-banner">
         <div className="banner-copy">
-          <p className="eyebrow">Kelas demo · {isTeacher ? "Pengajar" : "Peserta"}</p>
+          <p className="eyebrow">Ringkasan kelas · {isTeacher ? "Pengajar" : "Peserta"}</p>
           <h1>{course.title}</h1>
           <p>{course.description}</p>
         </div>
-        {isTeacher && <Link className="button on-banner" href={coursePath(courseId) + "/latihan/baru"}><span aria-hidden="true">+</span> Buat latihan</Link>}
-        {isTeacher && <div className="banner-viz"><Donut value={graded} total={submissions.length} label="Jawaban dinilai" /></div>}
+        {isTeacher && <Link className="button primary" href={coursePath(courseId) + "/latihan/baru"}><span aria-hidden="true">+</span> Buat latihan</Link>}
       </header>
-      {isTeacher && <div className="sparkline-wrap"><p className="eyebrow accent">Pengumpulan 14 hari terakhir</p><Sparkline counts={daily} /></div>}
-      <div className="stats" aria-label="Ringkasan kelas">
-        {counts.map(([label, count]) => <article key={label} className="stat"><span>{label}</span><strong>{count}</strong></article>)}
+      <div className="stats stats-four" aria-label="Ringkasan kelas">
+        {counts.map(([label, count, note]) => <article key={label} className="stat"><span>{label}</span><strong>{typeof count === "number" ? <Count value={count} /> : count}</strong>{note && <small>{note}</small>}</article>)}
       </div>
+      {isTeacher && (
+        <section className="panel activity-panel" aria-labelledby="pengumpulan">
+          <div className="activity-head">
+            <h2 id="pengumpulan">Pengumpulan jawaban</h2>
+            <p className="muted">{daily.reduce((sum, count) => sum + count, 0)} jawaban dalam 14 hari terakhir</p>
+          </div>
+          <ActivityBars counts={daily} days={days} />
+        </section>
+      )}
       <section className="section" aria-labelledby="daftar-latihan">
         <div className="section-heading">
-          <p className="eyebrow accent">Aktivitas kelas</p><h2 id="daftar-latihan">Daftar latihan</h2>
+          <h2 id="daftar-latihan">Daftar latihan</h2>
         </div>
         <AssignmentList assignments={assignments} courseId={courseId} isTeacher={isTeacher} />
       </section>
       {isTeacher && (
         <section className="section" aria-labelledby="progres">
-          <div className="section-heading"><p className="eyebrow accent">Pemantauan</p><h2 id="progres">Progres peserta</h2></div>
+          <div className="section-heading"><h2 id="progres">Progres peserta</h2></div>
           <div className="panel table-wrap" tabIndex={0} role="region" aria-label="Tabel progres peserta">
             <table>
               <thead><tr><th scope="col">Peserta</th><th scope="col">Materi selesai</th><th scope="col">Dikumpulkan</th><th scope="col">Dinilai</th><th scope="col">Tindak lanjut</th><th scope="col">Prediksi</th><th scope="col">Keputusan</th></tr></thead>
@@ -83,8 +107,8 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
                   return (
                     <tr key={studentId}>
                       <th scope="row"><Link className="inline-link" href={coursePath(courseId) + "/peserta/" + studentId}>{student.name}</Link></th>
-                      <td>{completions.filter((done) => done.studentId === studentId).length} / {materialCount}</td>
-                      <td>{work.length} / {assignments.length}</td>
+                      <td><ProgressCell value={completions.filter((done) => done.studentId === studentId).length} total={materialCount} /></td>
+                      <td><ProgressCell value={work.length} total={assignments.length} /></td>
                       <td>{work.filter(({ score }) => score !== null).length} / {assignments.length}</td>
                       <td>{openFollowUps.filter((item) => item.studentId === studentId).length || "–"}</td>
                       <td><PassBadge status={review?.prediction.get(studentId)} /></td>
@@ -94,6 +118,35 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
                 }) : <tr><td colSpan={7}>Belum ada peserta di kelas ini.</td></tr>}
               </tbody>
             </table>
+          </div>
+        </section>
+      )}
+      {isTeacher && (
+        <section className="section" aria-labelledby="kelulusan-kelas">
+          <div className="section-heading"><h2 id="kelulusan-kelas">Keputusan kelulusan</h2></div>
+          <div className="panel class-pass">
+            <PassStackBar counts={decisions} label="Keputusan pengajar di kelas ini" />
+            <p className="muted small-gap">Dihitung dari keputusan pengajar terbaru per peserta, bukan dari prediksi.</p>
+          </div>
+          <div className="panel section-gap">
+            <div className="agreement-head"><h3>Prediksi dibanding keputusan</h3></div>
+            <AgreementTable pairs={pairs} />
+          </div>
+        </section>
+      )}
+      {isTeacher && assignments.length > 0 && (
+        <section className="section" aria-labelledby="sebaran-nilai">
+          <div className="section-heading"><h2 id="sebaran-nilai">Sebaran nilai per latihan</h2></div>
+          <div className="panel list-panel">
+            {assignments.map((assignment) => {
+              const scores = assignment.submissions.flatMap(({ score }) => score === null ? [] : [score]);
+              return (
+                <article className="task-row" key={assignment.id}>
+                  <div className="task-main"><h3>{assignment.title}</h3><p>{scores.length} dinilai dari {assignment.submissions.length} jawaban</p></div>
+                  <ScoreStrip scores={scores} />
+                </article>
+              );
+            })}
           </div>
         </section>
       )}

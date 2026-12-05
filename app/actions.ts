@@ -10,6 +10,7 @@ import { attachmentRows, readUploads } from "@/lib/attachments";
 import { getTeachingCourse, requireUser } from "@/lib/access";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { MAX_FILES } from "@/lib/file-policy";
 import { assignmentPath, coursePath, parseJakartaInput } from "@/lib/presentation";
 
 type FormState = { error?: string };
@@ -73,8 +74,12 @@ export async function createAssignment(courseId: string, _state: FormState, form
 
   const fields = readAssignment(form);
   if (!fields.success) return { error: assignmentError };
+  const { files, error } = readUploads(form);
+  if (error) return { error };
 
-  const assignment = await db.assignment.create({ data: { courseId, ...fields.data } });
+  const assignment = await db.assignment.create({
+    data: { courseId, ...fields.data, files: { create: await attachmentRows(files) } },
+  });
   revalidatePath(coursePath(courseId));
   revalidatePath(coursePath(courseId) + "/latihan");
   redirect(assignmentPath(courseId, assignment.id) + "?ok=assignment");
@@ -86,10 +91,25 @@ export async function updateAssignment(courseId: string, assignmentId: string, _
 
   const fields = readAssignment(form);
   if (!fields.success) return { error: assignmentError };
+  const assignment = await db.assignment.findFirst({
+    where: { id: assignmentId, courseId },
+    select: { id: true, files: { select: { id: true } } },
+  });
+  if (!assignment) notFound();
+  const { files, error } = readUploads(form);
+  if (error) return { error };
+
+  // Hanya berkas milik latihan ini yang dapat dihapus, apa pun ID yang dikirim form.
+  const removeIds = assignment.files.map(({ id }) => id).filter((id) => form.getAll("removeFiles").includes(id));
+  if (assignment.files.length - removeIds.length + files.length > MAX_FILES) {
+    return { error: "Latihan maksimal memiliki " + MAX_FILES + " berkas. Hapus berkas lama terlebih dahulu." };
+  }
 
   // ponytail: instruksi lama tidak diversikan; tambah riwayat versi bila penilaian perlu ditelusuri.
-  const result = await db.assignment.updateMany({ where: { id: assignmentId, courseId }, data: fields.data });
-  if (!result.count) notFound();
+  await db.assignment.update({
+    where: { id: assignment.id },
+    data: { ...fields.data, files: { deleteMany: { id: { in: removeIds } }, create: await attachmentRows(files) } },
+  });
   const path = assignmentPath(courseId, assignmentId);
   revalidatePath(coursePath(courseId));
   revalidatePath(coursePath(courseId) + "/latihan");
