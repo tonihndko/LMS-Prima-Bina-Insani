@@ -13,7 +13,7 @@ export default async function ClassroomLayout({ children }: { children: ReactNod
     <div className="app-shell">
       <aside className="sidebar">
         <Brand href={home} />
-        <PortalNav isAdmin={isAdmin} />
+        <PortalNav isAdmin={isAdmin} isTeacher={user.role === "TEACHER"} />
         <div className="sidebar-foot">
           <span className="demo-indicator"><i /> Data simulasi</span>
           <div className="account">

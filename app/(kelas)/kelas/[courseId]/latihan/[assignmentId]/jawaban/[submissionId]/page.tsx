@@ -34,7 +34,7 @@ export default async function ReviewPage({
   return (
     <>
       <Breadcrumb items={[
-        { href: "/kelas", label: "Kelas saya" },
+        { href: "/kelas", label: "Dasbor" },
         { href: coursePath(courseId), label: course.title },
         { href: coursePath(courseId) + "/latihan", label: "Latihan" },
         { href: assignmentPath(courseId, assignmentId), label: submission.assignment.title },

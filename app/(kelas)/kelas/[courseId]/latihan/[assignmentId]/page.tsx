@@ -29,6 +29,7 @@ export default async function AssignmentPage({
   const assignment = await db.assignment.findFirst({
     where: { id: assignmentId, courseId },
     include: {
+      files: { select: attachmentMetadata },
       submissions: {
         where: isTeacher ? undefined : { studentId: user.id },
         include: { student: { select: { name: true } }, files: { select: attachmentMetadata } },
@@ -62,6 +63,12 @@ export default async function AssignmentPage({
       <section className="panel text-panel">
         <h2>Instruksi latihan</h2>
         <p className="prose">{assignment.instructions}</p>
+        {assignment.files.length > 0 && (
+          <>
+            <h3>Berkas detail tugas</h3>
+            <FileList files={assignment.files} />
+          </>
+        )}
       </section>
       {isTeacher ? (
         <section className="section" aria-labelledby="jawaban">

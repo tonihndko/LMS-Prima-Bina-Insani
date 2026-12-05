@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteAssignment, updateAssignment } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
+import { FileField } from "@/components/file-field";
 import { getTeachingCourse, requireUser } from "@/lib/access";
+import { attachmentMetadata } from "@/lib/attachments";
 import { db } from "@/lib/db";
 import { assignmentPath, toJakartaInput } from "@/lib/presentation";
 
@@ -14,7 +16,7 @@ export default async function EditAssignmentPage({ params }: { params: Promise<{
   const course = await getTeachingCourse(courseId, user);
   const assignment = await db.assignment.findFirst({
     where: { id: assignmentId, courseId },
-    select: { title: true, instructions: true, dueAt: true, _count: { select: { submissions: true } } },
+    select: { title: true, instructions: true, dueAt: true, files: { select: attachmentMetadata }, _count: { select: { submissions: true } } },
   });
   if (!assignment) notFound();
 
@@ -35,6 +37,17 @@ export default async function EditAssignmentPage({ params }: { params: Promise<{
           <label htmlFor="instructions">Instruksi<textarea id="instructions" name="instructions" rows={7} maxLength={4000} required defaultValue={assignment.instructions} /></label>
           <label htmlFor="dueAt">Tenggat (opsional, WIB)<input id="dueAt" name="dueAt" type="datetime-local" defaultValue={toJakartaInput(assignment.dueAt)} /></label>
           <p className="muted small">Kosongkan untuk menghapus tenggat. Jawaban setelah tenggat tetap diterima dan ditandai terlambat.</p>
+          {assignment.files.length > 0 && (
+            <fieldset className="file-remove">
+              <legend>Berkas detail tugas saat ini</legend>
+              {assignment.files.map((file) => (
+                <label key={file.id} className="check-row">
+                  <input type="checkbox" name="removeFiles" value={file.id} /> Hapus {file.filename}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <FileField label="Tambah berkas detail tugas (opsional)" />
         </ActionForm>
       </section>
       <section className="section panel form-panel danger-panel" aria-labelledby="hapus-latihan">

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Donut, ScoreBars } from "@/components/charts";
+import { AgreementTable, countPass, Donut, PassStackBar, ScoreBars } from "@/components/charts";
 import { Flash } from "@/components/flash";
+import { PassBadge } from "@/components/pass-status";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
 
@@ -9,7 +10,8 @@ export const metadata = { title: "Dasbor admin" };
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
   await requireAdmin();
   const { ok } = await searchParams;
-  const [accounts, courses] = await Promise.all([
+  const latest = { orderBy: [{ courseId: "asc" as const }, { studentId: "asc" as const }, { createdAt: "desc" as const }], distinct: ["courseId" as const, "studentId" as const] };
+  const [accounts, courses, enrollments, predictions, evaluations] = await Promise.all([
     db.user.count(),
     db.course.findMany({
       orderBy: { title: "asc" },
@@ -20,7 +22,22 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         assignments: { select: { submissions: { select: { score: true } } } },
       },
     }),
+    // ponytail: satu baris per penempatan; tambah paginasi atau filter bila peserta sudah ratusan.
+    db.enrollment.findMany({
+      orderBy: [{ course: { title: "asc" } }, { student: { name: "asc" } }],
+      select: { courseId: true, studentId: true, course: { select: { title: true } }, student: { select: { name: true } } },
+    }),
+    db.prediction.findMany({ ...latest, select: { courseId: true, studentId: true, label: true } }),
+    db.evaluation.findMany({ ...latest, select: { courseId: true, studentId: true, status: true } }),
   ]);
+  const key = (row: { courseId: string; studentId: string }) => row.courseId + "/" + row.studentId;
+  const predictionOf = new Map(predictions.map((row) => [key(row), row.label]));
+  const evaluationOf = new Map(evaluations.map((row) => [key(row), row.status]));
+  const pairs = enrollments.flatMap((row) => {
+    const prediction = predictionOf.get(key(row));
+    const decision = evaluationOf.get(key(row));
+    return prediction && decision ? [{ prediction, decision }] : [];
+  });
   const participants = courses.reduce((total, course) => total + course._count.enrollments, 0);
   const allSubmissions = courses.flatMap((course) => course.assignments.flatMap((assignment) => assignment.submissions));
   const allScores = allSubmissions.filter(({ score }) => score !== null).map(({ score }) => score as number);
@@ -65,6 +82,46 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </tbody>
           </table>
         </div>
+      </section>
+      <section className="section" aria-labelledby="status-kelulusan">
+        <div className="section-heading">
+          <p className="eyebrow accent">Evaluasi</p>
+          <h2 id="status-kelulusan">Status kelulusan peserta</h2>
+        </div>
+        <div className="panel">
+          {courses.map((course) => (
+            <div className="class-pass" key={course.id}>
+              <h3><Link className="inline-link" href={"/admin/kelas/" + course.id}>{course.title}</Link></h3>
+              <PassStackBar
+                counts={countPass(enrollments.filter((row) => row.courseId === course.id).map((row) => evaluationOf.get(key(row))))}
+                label={"Keputusan pengajar kelas " + course.title}
+              />
+            </div>
+          ))}
+          {!courses.length && <p className="empty">Belum ada kelas.</p>}
+        </div>
+        <p className="muted small small-gap">Batang dihitung dari keputusan pengajar terbaru per peserta, bukan dari prediksi.</p>
+        <div className="panel section-gap">
+          <div className="agreement-head"><h3>Prediksi dibanding keputusan (semua kelas)</h3></div>
+          <AgreementTable pairs={pairs} />
+        </div>
+        <div className="panel table-wrap section-gap" tabIndex={0} role="region" aria-label="Tabel status kelulusan peserta">
+          <table>
+            <thead><tr><th scope="col">Peserta</th><th scope="col">Kelas</th><th scope="col">Prediksi</th><th scope="col">Keputusan pengajar</th></tr></thead>
+            <tbody>
+              {enrollments.map((row) => (
+                <tr key={key(row)}>
+                  <th scope="row">{row.student.name}</th>
+                  <td><Link className="inline-link" href={"/admin/kelas/" + row.courseId}>{row.course.title}</Link></td>
+                  <td><PassBadge status={predictionOf.get(key(row))} /></td>
+                  <td><PassBadge status={evaluationOf.get(key(row))} /></td>
+                </tr>
+              ))}
+              {!enrollments.length && <tr><td colSpan={4}>Belum ada peserta dalam kelas.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <p className="muted small small-gap">Prediksi hanya bahan pertimbangan. Status kelulusan yang berlaku adalah keputusan pengajar.</p>
       </section>
       <section className="section" aria-labelledby="progres-penilaian">
         <div className="section-heading">

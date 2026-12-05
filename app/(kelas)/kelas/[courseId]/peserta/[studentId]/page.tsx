@@ -67,7 +67,7 @@ export default async function StudentProgressPage({
   return (
     <>
       <Breadcrumb items={[
-        { href: "/kelas", label: "Kelas saya" },
+        { href: "/kelas", label: "Dasbor" },
         { href: coursePath(courseId), label: course.title },
         { href: coursePath(courseId) + "/peserta/" + studentId, label: student.name },
       ]} />
