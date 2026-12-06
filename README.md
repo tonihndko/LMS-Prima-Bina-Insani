@@ -36,7 +36,7 @@ Gunakan database demo untuk setup karena perintah tersebut menambahkan akun dan 
 | Peserta 1 | peserta@primecaps.test |
 | Peserta 2 | peserta2@primecaps.test |
 
-Kata sandi akun demo lokal adalah **PrimeCapsDemo2026!**. Nilai ini hanya default lokal; instance yang di-deploy memakai `DEMO_PASSWORD` dan tidak menampilkan akun demo di halaman masuk.
+Kata sandi akun demo lokal adalah **PrimeCapsDemo2026!**. Nilai ini hanya default lokal; instance yang di-deploy memakai `DEMO_PASSWORD`. Akun demo tidak ditampilkan di halaman masuk.
 
 1. Masuk sebagai admin untuk mengelola akun, menugaskan pengajar, menempatkan peserta, dan melihat rekap.
 2. Masuk sebagai pengajar. Dari menu Materi, unggah bahan pembelajaran. Dari menu Latihan, buat latihan baru di kelas Dasar Analisis Data.
@@ -81,3 +81,7 @@ Selama `PREDICTION_API_URL` kosong, prediksi memakai model tiruan berbasis atura
 Jalankan `npm run check` untuk pemeriksaan TypeScript dan `npm run build` untuk build produksi. `npm test` menjalankan tes otomatis (Vitest) terhadap database terpisah di `TEST_DATABASE_URL`; isi database itu dihapus setiap kali tes berjalan. Dengan Docker, buat database tes sekali dengan `docker compose exec database createdb -U primecaps primecaps_test`, lalu isi `TEST_DATABASE_URL="postgresql://primecaps:primecaps_local@127.0.0.1:15432/primecaps_test"`. `npm run start` menjalankan hasil build pada alamat demo yang sama.
 
 Stack web mengikuti project plan ASAH dengan Next.js, React, dan PostgreSQL. Prisma mengakses basis data dan Better Auth mengelola login serta sesi. Analisis dan pelatihan model berada pada tahap berikutnya. Rencana serving model mengikuti project plan dengan Python dan FastAPI.
+
+## Bagian ASAH dan bahan matkul
+
+Kode di luar folder `matkul/` adalah hasil tim ASAH sesuai project plan. Folder `matkul/` berisi tambahan untuk mata kuliah MBKM (Pemrograman Lanjut, ML, DL, DS) dan tidak dipakai aplikasi. Penjelasan batasnya ada di [matkul/README.md](matkul/README.md).

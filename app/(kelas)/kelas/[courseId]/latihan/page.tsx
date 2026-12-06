@@ -3,7 +3,7 @@ import { Flash } from "@/components/flash";
 import { AssignmentList } from "@/components/assignment-list";
 import { getCourse, requireUser } from "@/lib/access";
 import { listAssignments } from "@/lib/classroom";
-import { coursePath } from "@/lib/presentation";
+import { byChapter, coursePath } from "@/lib/presentation";
 
 export const metadata = { title: "Latihan" };
 
@@ -28,7 +28,12 @@ export default async function AssignmentsPage({
         <div><p className="eyebrow accent">{course.title}</p><h1>Latihan</h1><p className="muted">Daftar latihan dan status pengumpulan.</p></div>
         {isTeacher && <Link className="button primary" href={coursePath(courseId) + "/latihan/baru"}>Buat latihan</Link>}
       </header>
-      <AssignmentList assignments={assignments} courseId={courseId} isTeacher={isTeacher} />
+      {assignments.length ? byChapter(assignments).map(([chapter, list]) => (
+        <section key={chapter} className="chapter-group" aria-label={chapter}>
+          <h2 className="chapter-title">{chapter}</h2>
+          <AssignmentList assignments={list} courseId={courseId} isTeacher={isTeacher} />
+        </section>
+      )) : <AssignmentList assignments={assignments} courseId={courseId} isTeacher={isTeacher} />}
     </>
   );
 }

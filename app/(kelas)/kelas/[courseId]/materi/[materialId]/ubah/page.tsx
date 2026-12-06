@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { deleteMaterial, updateMaterial } from "@/app/material-actions";
 import { ActionForm } from "@/components/action-form";
 import { FileField } from "@/components/file-field";
+import { ChapterField } from "@/components/chapter-field";
+import { courseChapters } from "@/lib/classroom";
 import { getTeachingCourse, requireUser } from "@/lib/access";
 import { attachmentMetadata } from "@/lib/attachments";
 import { db } from "@/lib/db";
@@ -19,6 +21,7 @@ export default async function EditMaterialPage({ params }: { params: Promise<{ c
     include: { files: { select: attachmentMetadata }, _count: { select: { copies: true, completions: true } } },
   });
   if (!material) notFound();
+  const chapters = await courseChapters(courseId);
   const back = coursePath(courseId) + "/materi/" + materialId;
 
   return (
@@ -31,6 +34,7 @@ export default async function EditMaterialPage({ params }: { params: Promise<{ c
       <section className="panel form-panel">
         <ActionForm action={updateMaterial.bind(null, courseId, materialId)} label="Simpan perubahan">
           <label>Judul materi<input name="title" maxLength={120} required defaultValue={material.title} /></label>
+          <ChapterField chapters={chapters} defaultValue={material.chapter} />
           <label>Deskripsi<textarea name="description" rows={4} maxLength={4000} defaultValue={material.description} /></label>
           <fieldset className="file-remove">
             <legend>Berkas saat ini</legend>

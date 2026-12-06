@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/access";
 import { db } from "@/lib/db";
 import { AccessDenied, confirmEvaluation, createPrediction } from "@/lib/evaluation";
 import { PredictionUnavailable } from "@/lib/prediction-client";
+import { createReportDraft, NotEligible, saveReport } from "@/lib/report";
 import { coursePath } from "@/lib/presentation";
 
 type FormState = { error?: string };
@@ -57,6 +58,42 @@ export async function saveEvaluation(courseId: string, studentId: string, _state
     if (error instanceof AccessDenied) notFound();
     throw error;
   }
+  // Keputusan Lulus pertama: draf laporan langsung disiapkan (Gemini, atau templat bila gagal).
+  const firstPass = fields.data.status === "LULUS" && !(await db.report.count({ where: { courseId, studentId } }));
+  if (firstPass) await createReportDraft(db, user, courseId, studentId);
   refresh(courseId, studentId);
-  redirect(studentPath(courseId, studentId) + "?ok=evaluation#kelulusan");
+  redirect(studentPath(courseId, studentId) + (firstPass ? "?ok=report-draft#laporan" : "?ok=evaluation#kelulusan"));
+}
+
+const notEligible = { error: "Laporan hanya untuk peserta yang keputusan terbarunya Lulus." };
+
+export async function generateReport(courseId: string, studentId: string, _state: FormState, _form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  try {
+    await createReportDraft(db, user, courseId, studentId);
+  } catch (error) {
+    if (error instanceof AccessDenied) notFound();
+    if (error instanceof NotEligible) return notEligible;
+    throw error;
+  }
+  refresh(courseId, studentId);
+  redirect(studentPath(courseId, studentId) + "?ok=report-draft#laporan");
+}
+
+const reportSchema = z.object({ content: z.string().trim().min(1).max(8000), intent: z.enum(["draft", "publish"]) });
+
+export async function saveReportAction(courseId: string, studentId: string, reportId: string, _state: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const fields = reportSchema.safeParse({ content: form.get("content"), intent: form.get("intent") ?? "publish" });
+  if (!fields.success) return { error: "Isi laporan tidak boleh kosong (maks. 8.000 karakter)." };
+  const publish = fields.data.intent === "publish";
+  try {
+    await saveReport(db, user, courseId, studentId, reportId, fields.data.content, publish);
+  } catch (error) {
+    if (error instanceof AccessDenied) notFound();
+    if (error instanceof NotEligible) return notEligible;
+    throw error;
+  }
+  refresh(courseId, studentId);
+  redirect(studentPath(courseId, studentId) + (publish ? "?ok=report-published" : "?ok=report-saved") + "#laporan");
 }

@@ -17,10 +17,9 @@ export function AuthHero() {
 
 interface AuthCardProps {
   action: (state: { error?: string }, form: FormData) => Promise<{ error?: string }>;
-  demoAccounts?: { admin: string; teacher: string; student: string; password: string };
 }
 
-export function AuthCard({ action, demoAccounts }: AuthCardProps) {
+export function AuthCard({ action }: AuthCardProps) {
   return (
     <div className={styles.card}>
       <h1 id="login-title">Masuk ke LMS</h1>
@@ -38,15 +37,6 @@ export function AuthCard({ action, demoAccounts }: AuthCardProps) {
           placeholder="Masukkan kata sandi"
         />
       </ActionForm>
-      {demoAccounts && <details className={styles.demo}>
-        <summary>Lihat akun demo lokal</summary>
-        <dl>
-          <dt>Admin</dt><dd><code>{demoAccounts.admin}</code></dd>
-          <dt>Pengajar</dt><dd><code>{demoAccounts.teacher}</code></dd>
-          <dt>Peserta</dt><dd><code>{demoAccounts.student}</code></dd>
-          <dt>Kata sandi</dt><dd><code>{demoAccounts.password}</code></dd>
-        </dl>
-      </details>}
     </div>
   );
 }

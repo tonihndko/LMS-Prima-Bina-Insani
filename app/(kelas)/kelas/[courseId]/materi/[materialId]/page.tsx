@@ -79,7 +79,7 @@ export default async function MaterialPage({
               ? "Kamu menandai materi ini selesai pada " + displayDate(completion.completedAt) + "."
               : "Tandai selesai setelah kamu mempelajari materi ini. Tanda ini merupakan konfirmasi mandiri dan terlihat oleh pengajar."}
           </p>
-          <form action={setMaterialCompleted.bind(null, courseId, materialId, !completion)} className="action-row">
+          <form action={setMaterialCompleted.bind(null, courseId, materialId, !completion, "material")} className="action-row">
             <button className={"button compact " + (completion ? "secondary" : "primary")} type="submit">
               {completion ? "Batalkan tanda selesai" : "Tandai selesai"}
             </button>

@@ -14,6 +14,7 @@ type FormState = { error?: string };
 const materialSchema = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().max(4000),
+  chapter: z.string().trim().max(80).transform((value) => value || null),
 });
 
 function materialPath(courseId: string, materialId: string) {
@@ -32,8 +33,9 @@ export async function createMaterial(courseId: string, _state: FormState, form: 
   const fields = materialSchema.safeParse({
     title: form.get("title"),
     description: form.get("description"),
+    chapter: form.get("chapter") ?? "",
   });
-  if (!fields.success) return { error: "Isi judul materi dan gunakan deskripsi maksimal 4.000 karakter." };
+  if (!fields.success) return { error: "Isi judul materi, deskripsi maksimal 4.000 karakter, dan nama bab maksimal 80 karakter." };
   const { files, error } = readUploads(form);
   if (error) return { error };
   if (!files.length) return { error: "Lampirkan minimal satu berkas materi." };
@@ -58,8 +60,9 @@ export async function updateMaterial(courseId: string, materialId: string, _stat
   const fields = materialSchema.safeParse({
     title: form.get("title"),
     description: form.get("description"),
+    chapter: form.get("chapter") ?? "",
   });
-  if (!fields.success) return { error: "Isi judul materi dan gunakan deskripsi maksimal 4.000 karakter." };
+  if (!fields.success) return { error: "Isi judul materi, deskripsi maksimal 4.000 karakter, dan nama bab maksimal 80 karakter." };
   const { files, error } = readUploads(form);
   if (error) return { error };
 
@@ -108,7 +111,7 @@ export async function reuseMaterial(courseId: string, materialId: string, _state
   redirect(materialPath(targetId, copy.id) + "?ok=material-reused");
 }
 
-export async function setMaterialCompleted(courseId: string, materialId: string, completed: boolean) {
+export async function setMaterialCompleted(courseId: string, materialId: string, completed: boolean, back: "material" | "course") {
   const user = await requireUser();
   if (user.role !== "STUDENT") notFound();
   await getCourse(courseId, user);
@@ -122,7 +125,8 @@ export async function setMaterialCompleted(courseId: string, materialId: string,
     await db.materialCompletion.deleteMany({ where: key });
   }
   refresh(courseId, materialId);
-  redirect(materialPath(courseId, materialId) + "?ok=" + (completed ? "completed" : "uncompleted"));
+  const ok = "?ok=" + (completed ? "completed" : "uncompleted");
+  redirect(back === "course" ? coursePath(courseId) + ok + "#m-" + materialId : materialPath(courseId, materialId) + ok);
 }
 
 export async function deleteMaterial(courseId: string, materialId: string, _state: FormState, form: FormData): Promise<FormState> {

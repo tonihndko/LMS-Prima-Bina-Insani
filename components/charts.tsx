@@ -171,21 +171,37 @@ export function ProgressCell({ value, total }: { value: number; total: number })
   );
 }
 
-// Sebaran nilai satu latihan pada sumbu 0–100: titik per nilai dan garis rata-rata.
-export function ScoreStrip({ scores }: { scores: number[] }) {
+const scoreBands = [
+  { label: "Baik", range: "≥80", tone: "done", test: (score: number) => score >= 80 },
+  { label: "Cukup", range: "60–79", tone: "waiting", test: (score: number) => score >= 60 && score < 80 },
+  { label: "Perlu bantuan", range: "<60", tone: "late", test: (score: number) => score < 60 },
+];
+
+// Jumlah peserta per kategori nilai untuk satu latihan. Klik kategori untuk melihat nama pesertanya.
+export function ScoreBands({ scores }: { scores: { score: number; name: string }[] }) {
   if (!scores.length) return <span className="muted">Belum ada nilai</span>;
-  const average = Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length);
-  const x = (score: number) => 4 + score * 2.52;
+  const average = Math.round(scores.reduce((sum, { score }) => sum + score, 0) / scores.length);
+  const bands = scoreBands.map((band) => ({ ...band, people: scores.filter(({ score }) => band.test(score)) }));
   return (
-    <span className="score-strip">
-      <svg viewBox="0 0 260 24" width="260" height="24" role="img"
-        aria-label={`${scores.length} nilai, rata-rata ${average}, terendah ${Math.min(...scores)}, tertinggi ${Math.max(...scores)}`}>
-        <line className="strip-axis" x1="4" x2="256" y1="12" y2="12" />
-        {[0, 50, 100].map((tick) => <line key={tick} className="strip-tick" x1={x(tick)} x2={x(tick)} y1="7" y2="17" />)}
-        <line className="strip-mean" x1={x(average)} x2={x(average)} y1="2" y2="22" />
-        {scores.map((score, index) => <circle key={index} className="strip-dot" cx={x(score)} cy="12" r="5" />)}
-      </svg>
-      <span>rata-rata <strong>{average}</strong>{Math.min(...scores) !== Math.max(...scores) && " · " + Math.min(...scores) + "–" + Math.max(...scores)}</span>
-    </span>
+    <figure className="chart score-bands">
+      <div className="score-bands-head">
+        <div className="pass-bar" role="img" aria-label={bands.map(({ label, people }) => label + " " + people.length).join(", ")}>
+          {bands.map(({ tone, people }) => people.length > 0 && (
+            <span key={tone} className={"seg seg-" + tone} style={{ flexGrow: people.length }} />
+          ))}
+        </div>
+        <span>rata-rata <strong>{average}</strong></span>
+      </div>
+      <figcaption className="pass-legend">
+        {bands.map(({ label, range, tone, people }) => (
+          <details key={tone}>
+            <summary><i className={"seg-" + tone} aria-hidden="true" />{label} ({range}) <strong>{people.length}</strong></summary>
+            {people.length
+              ? <ul>{people.sort((a, b) => a.score - b.score).map(({ name, score }) => <li key={name}>{name} · {score}</li>)}</ul>
+              : <p className="muted">Tidak ada peserta.</p>}
+          </details>
+        ))}
+      </figcaption>
+    </figure>
   );
 }

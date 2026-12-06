@@ -1,23 +1,43 @@
 import Link from "next/link";
 import { AssignmentList } from "@/components/assignment-list";
-import { ActivityBars, AgreementTable, countPass, PassStackBar, ProgressCell, ScoreStrip } from "@/components/charts";
+import { ActivityBars, AgreementTable, countPass, PassStackBar, ProgressCell, ScoreBands } from "@/components/charts";
 import { Flash } from "@/components/flash";
 import { PassBadge } from "@/components/pass-status";
 import { listAssignments } from "@/lib/classroom";
 import { getCourse, requireUser } from "@/lib/access";
 import { db } from "@/lib/db";
 import { latestReviewByStudent } from "@/lib/evaluation";
+import { studentGraduation } from "@/lib/report";
 import { coursePath, lastNDays } from "@/lib/presentation";
 import { Count } from "@/components/ui/corbel";
+import { StudentCourse } from "@/components/student-course";
+import { CourseHero } from "@/components/course-hero";
 
 export const metadata = { title: "Dashboard kelas" };
 
-export default async function CoursePage({ params, searchParams }: { params: Promise<{ courseId: string }>; searchParams: Promise<{ ok?: string }> }) {
+export default async function CoursePage({ params, searchParams }: { params: Promise<{ courseId: string }>; searchParams: Promise<{ ok?: string; tab?: string }> }) {
   const { courseId } = await params;
-  const { ok } = await searchParams;
+  const { ok, tab } = await searchParams;
   const user = await requireUser();
   const course = await getCourse(courseId, user);
   const isTeacher = course.teacherId === user.id;
+  if (!isTeacher) {
+    const [assignments, materials, teacher, graduation] = await Promise.all([
+      listAssignments(courseId, user.id),
+      db.material.findMany({
+        where: { courseId },
+        select: { id: true, title: true, chapter: true, createdAt: true, completions: { where: { studentId: user.id }, select: { studentId: true } } },
+      }),
+      db.user.findUniqueOrThrow({ where: { id: course.teacherId }, select: { name: true } }),
+      studentGraduation(db, courseId, user.id),
+    ]);
+    return (
+      <>
+        <Flash ok={ok} />
+        <StudentCourse course={{ ...course, teacher }} materials={materials} assignments={assignments} graduation={graduation} tab={tab === "nilai" ? "nilai" : "kursus"} />
+      </>
+    );
+  }
 
   const [assignments, enrollments, materialCount, completions, openFollowUps, review] = await Promise.all([
     listAssignments(courseId, isTeacher ? undefined : user.id),
@@ -44,6 +64,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       return date >= day && date < new Date(day.getTime() + 86_400_000);
     }).length
   );
+  const nameOf = new Map(enrollments.map(({ studentId, student }) => [studentId, student.name]));
   const gradedPct = submissions.length ? Math.round((graded / submissions.length) * 100) : 0;
   const counts: [string, string | number, string?][] = isTeacher
     ? [
@@ -69,14 +90,9 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   return (
     <>
       <Flash ok={ok} />
-      <header className="course-banner">
-        <div className="banner-copy">
-          <p className="eyebrow">Ringkasan kelas · {isTeacher ? "Pengajar" : "Peserta"}</p>
-          <h1>{course.title}</h1>
-          <p>{course.description}</p>
-        </div>
-        {isTeacher && <Link className="button primary" href={coursePath(courseId) + "/latihan/baru"}><span aria-hidden="true">+</span> Buat latihan</Link>}
-      </header>
+      <CourseHero title={course.title} description={course.description}
+        chips={["Prima Bina Insani", "Ringkasan pengajar", enrollments.length + " peserta"]}
+        action={<Link className="button on-hero" href={coursePath(courseId) + "/latihan/baru"}><span aria-hidden="true">+</span> Buat latihan</Link>} />
       <div className="stats stats-four" aria-label="Ringkasan kelas">
         {counts.map(([label, count, note]) => <article key={label} className="stat"><span>{label}</span><strong>{typeof count === "number" ? <Count value={count} /> : count}</strong>{note && <small>{note}</small>}</article>)}
       </div>
@@ -139,11 +155,12 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
           <div className="section-heading"><h2 id="sebaran-nilai">Sebaran nilai per latihan</h2></div>
           <div className="panel list-panel">
             {assignments.map((assignment) => {
-              const scores = assignment.submissions.flatMap(({ score }) => score === null ? [] : [score]);
+              const scores = assignment.submissions.flatMap(({ score, studentId }) =>
+                score === null ? [] : [{ score, name: nameOf.get(studentId) ?? "Peserta" }]);
               return (
                 <article className="task-row" key={assignment.id}>
                   <div className="task-main"><h3>{assignment.title}</h3><p>{scores.length} dinilai dari {assignment.submissions.length} jawaban</p></div>
-                  <ScoreStrip scores={scores} />
+                  <ScoreBands scores={scores} />
                 </article>
               );
             })}

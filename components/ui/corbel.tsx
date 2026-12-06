@@ -10,7 +10,6 @@ import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion,
 
 export const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const IN_OUT: [number, number, number, number] = [0.65, 0, 0.35, 1];
-const CALM: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /** Angka yang menghitung naik ke nilainya sekali saat muncul. */
 export function Count({ value, suffix = "", duration = 1.2, delay = 0.2 }: { value: number; suffix?: string; duration?: number; delay?: number }) {
@@ -27,45 +26,66 @@ export function Count({ value, suffix = "", duration = 1.2, delay = 0.2 }: { val
 
 export interface PillLink { href: string; label: string; current: boolean }
 
-/** Tab berbentuk pill: kedua tepinya bergerak sendiri-sendiri, jadi pill meregang ke tab baru,
-    dan label berubah putih tepat di tepi pill (salinan label di-clip). */
+// Posisi kapsul terakhir, di luar komponen: navbar bisa dipasang ulang saat pindah halaman,
+// dan kapsul tetap meluncur dari posisi lama ke tab baru.
+let lastPill: { x: number; w: number } | null = null;
+
+/** Tab pill "liquid glass": kapsul biru meluncur ke tab aktif, meregang sebentar saat berpindah.
+    Kapsul langsung bergerak saat tab diklik, tanpa menunggu halaman baru selesai dimuat. */
 export function PillTabs({ items, label }: { items: PillLink[]; label: string }) {
   const track = useRef<HTMLDivElement>(null);
-  const l = useMotionValue(0), r = useMotionValue(0), t = useMotionValue(0), b = useMotionValue(0), op = useMotionValue(0);
-  const clip = useTransform([l, r, t, b], ([a, c, d, e]) => `inset(${d}px ${c}px ${e}px ${a}px round 999px)`);
-  const prev = useRef<[number, number] | null>(null);
-  const reduce = useReducedMotion();
-  const active = items.findIndex((it) => it.current);
+  const pill = useRef<HTMLSpanElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  const current = items.findIndex((it) => it.current);
+  const pendingIndex = pending ? items.findIndex((it) => it.href === pending) : -1;
+  const active = pendingIndex >= 0 ? pendingIndex : current;
+  // Halaman baru sudah tampil: tab aktif dari alamat menggantikan klik yang tertunda.
+  useEffect(() => { setPending(null); }, [current]);
+
   const place = useCallback((animated: boolean) => {
-    const box = track.current;
-    const el = box?.querySelector<HTMLElement>(`[data-tab="${active}"]`);
-    if (!box || !el || !el.offsetWidth) { op.set(0); prev.current = null; return; }
-    const L0 = el.offsetLeft, R0 = box.scrollWidth - (el.offsetLeft + el.offsetWidth);
-    t.set(el.offsetTop); b.set(box.offsetHeight - (el.offsetTop + el.offsetHeight));
-    const p = prev.current;
-    prev.current = [L0, R0];
-    if (!animated || reduce || !p) { l.set(L0); r.set(R0); op.set(1); return; }
-    const right = L0 > p[0];
-    animate(l, L0, { duration: right ? 0.55 : 0.36, ease: right ? IN_OUT : CALM });
-    animate(r, R0, { duration: right ? 0.36 : 0.55, ease: right ? CALM : IN_OUT });
-  }, [active, reduce, l, r, t, b, op]);
+    const p = pill.current;
+    const el = track.current?.querySelector<HTMLElement>(`[data-tab="${active}"]`);
+    if (!p) return;
+    if (!el || !el.offsetWidth) { p.style.opacity = "0"; lastPill = null; return; }
+    const x = el.offsetLeft, w = el.offsetWidth;
+    const from = lastPill;
+    lastPill = { x, w };
+    p.style.opacity = "1";
+    if (timer.current) clearTimeout(timer.current);
+    const set = (tx: number, tw: number, stretch = "") => { p.style.width = tw + "px"; p.style.transform = `translateX(${tx}px)${stretch}`; };
+    if (!animated || !from || (from.x === x && from.w === w)) {
+      p.style.transition = "none"; set(x, w); void p.offsetWidth; p.style.transition = "";
+      return;
+    }
+    // Mulai dari posisi lama tanpa transisi, lalu luncurkan ke posisi baru.
+    if (p.style.transform === "" || p.dataset.mounted !== "1") {
+      p.style.transition = "none"; set(from.x, from.w); void p.offsetWidth; p.style.transition = "";
+    }
+    p.dataset.mounted = "1";
+    p.classList.add("is-stretching");
+    set(x, w, " scaleX(1.09) scaleY(.94)");
+    timer.current = setTimeout(() => { set(x, w); p.classList.remove("is-stretching"); }, 190);
+  }, [active]);
+
   useLayoutEffect(() => { place(true); }, [place]);
   useEffect(() => {
     const box = track.current;
     if (!box) return;
-    const ro = new ResizeObserver(() => place(false));
+    let width = box.offsetWidth;
+    // Hanya atur ulang bila lebar navbar benar-benar berubah (mis. tab bertambah atau jendela diubah).
+    const ro = new ResizeObserver(() => { if (box.offsetWidth !== width) { width = box.offsetWidth; place(true); } });
     ro.observe(box);
     return () => ro.disconnect();
   }, [place]);
   return (
     <nav aria-label={label} className="cb-tabs">
       <div ref={track} className="cb-tabs-track">
+        <span ref={pill} aria-hidden="true" className="cb-tabs-pill" />
         {items.map((it, i) => (
-          <Link key={it.href} href={it.href} data-tab={i} aria-current={it.current ? "page" : undefined} className="cb-tab">{it.label}</Link>
+          <Link key={it.href} href={it.href} data-tab={i} aria-current={it.current ? "page" : undefined}
+            className={"cb-tab" + (i === active ? " is-active" : "")} onClick={() => { if (!it.current) setPending(it.href); }}>{it.label}</Link>
         ))}
-        <motion.span aria-hidden="true" className="cb-tabs-ink" style={{ clipPath: clip, opacity: op }}>
-          {items.map((it) => <span key={it.href} className="cb-tab">{it.label}</span>)}
-        </motion.span>
       </div>
     </nav>
   );

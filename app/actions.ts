@@ -10,6 +10,7 @@ import { attachmentRows, readUploads } from "@/lib/attachments";
 import { getTeachingCourse, requireUser } from "@/lib/access";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { demoAccounts } from "@/lib/demo";
 import { MAX_FILES } from "@/lib/file-policy";
 import { assignmentPath, coursePath, parseJakartaInput } from "@/lib/presentation";
 
@@ -38,6 +39,16 @@ export async function login(_state: FormState, form: FormData): Promise<FormStat
   redirect("/");
 }
 
+// Login cepat untuk pengujian lokal. Di luar `next dev` aksi ini selalu menolak, meski dipanggil langsung.
+export async function quickLogin(form: FormData) {
+  if (process.env.NODE_ENV !== "development") notFound();
+  const role = form.get("role");
+  const email = role === "admin" || role === "teacher" || role === "student" ? demoAccounts[role] : null;
+  if (!email) notFound();
+  await auth.api.signInEmail({ body: { email, password: demoAccounts.password }, headers: await headers() });
+  redirect("/");
+}
+
 export async function logout() {
   await auth.api.signOut({ headers: await headers() });
   redirect("/masuk");
@@ -46,6 +57,7 @@ export async function logout() {
 const assignmentSchema = z.object({
   title: z.string().trim().min(1).max(120),
   instructions: z.string().trim().min(1).max(4000),
+  chapter: z.string().trim().max(80).transform((value) => value || null),
   // Kosong berarti tanpa tenggat.
   dueAt: z.string().trim().transform((value, ctx) => {
     if (!value) return null;
@@ -62,6 +74,7 @@ function readAssignment(form: FormData) {
   return assignmentSchema.safeParse({
     title: form.get("title"),
     instructions: form.get("instructions"),
+    chapter: form.get("chapter") ?? "",
     dueAt: form.get("dueAt") ?? "",
   });
 }

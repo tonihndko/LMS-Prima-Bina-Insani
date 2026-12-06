@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { courseAccess, requireUser } from "@/lib/access";
 import { db } from "@/lib/db";
-import { assignmentPath, coursePath, displayDate } from "@/lib/presentation";
+import { assignmentPath, coursePath, courseScenes, displayDate } from "@/lib/presentation";
+import ReadingMorphCard from "@/components/ui/reading-morph-card";
 import { Count } from "@/components/ui/corbel";
 
 export const metadata = { title: "Kelas saya" };
@@ -19,10 +20,28 @@ export default async function CoursesPage() {
     select: {
       id: true, title: true, description: true,
       teacher: { select: { name: true } },
-      _count: { select: { assignments: true, materials: true, enrollments: true } },
+      materials: { select: { completions: { where: { studentId: user.id }, select: { studentId: true } } } },
+      assignments: { select: { dueAt: true, submissions: { where: { studentId: user.id }, select: { score: true } } } },
     },
   });
   if (courses.length === 1) redirect(coursePath(courses[0].id));
+  const now = new Date();
+  const shortDate = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short" });
+  const summary = (course: (typeof courses)[number]) => {
+    const done = course.materials.filter(({ completions }) => completions.length).length;
+    const sent = course.assignments.filter(({ submissions }) => submissions.length);
+    const scores = sent.flatMap(({ submissions }) => submissions[0].score === null ? [] : [submissions[0].score]);
+    const next = course.assignments
+      .filter(({ dueAt, submissions }) => dueAt && dueAt > now && !submissions.length)
+      .map(({ dueAt }) => dueAt!)
+      .sort((a, b) => a.getTime() - b.getTime())[0];
+    return [
+      { value: course.materials.length ? Math.round((done / course.materials.length) * 100) + "%" : "–", label: "Materi" },
+      { value: sent.length + "/" + course.assignments.length, label: "Latihan" },
+      { value: scores.length ? String(Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)) : "–", label: "Nilai" },
+      { value: next ? shortDate.format(next) : "–", label: "Tenggat", restOnly: true },
+    ];
+  };
 
   return (
     <>
@@ -32,18 +51,19 @@ export default async function CoursesPage() {
         <p className="muted">Pilih kelas yang ingin kamu buka.</p>
       </header>
       {courses.length ? (
-        <div className="class-grid">
+        <div className="morph-grid">
           {courses.map((course) => (
-            <Link key={course.id} className="class-card" href={coursePath(course.id)}>
-              <p className="eyebrow">{course.teacher.name}</p>
-              <h2>{course.title}</h2>
-              <p className="muted">{course.description}</p>
-              <div className="class-card-stats">
-                <span><strong>{course._count.assignments}</strong> latihan</span>
-                <span><strong>{course._count.materials}</strong> materi</span>
-                <span><strong>{course._count.enrollments}</strong> peserta</span>
-              </div>
-            </Link>
+            <ReadingMorphCard
+              key={course.id}
+              title={course.title}
+              author={"Pengajar: " + course.teacher.name}
+              synopsis={course.description}
+              stats={summary(course)}
+              scenes={courseScenes(course.title)}
+              href={coursePath(course.id)}
+              width="100%"
+              height="440px"
+            />
           ))}
         </div>
       ) : (
@@ -65,7 +85,7 @@ async function TeacherHome({ user }: { user: Viewer }) {
       where: { teacherId: user.id },
       orderBy: { title: "asc" },
       select: {
-        id: true, title: true,
+        id: true, title: true, description: true,
         _count: { select: { assignments: true, materials: true, enrollments: true } },
       },
     }),
@@ -122,20 +142,25 @@ async function TeacherHome({ user }: { user: Viewer }) {
       <section className="section" aria-labelledby="kelas-diajar">
         <div className="section-heading"><h2 id="kelas-diajar">Kelas yang diajar</h2></div>
         {courses.length ? (
-          <div className="class-grid">
+          <div className="morph-grid">
             {courses.map((course) => (
-              <Link key={course.id} className="class-card" href={coursePath(course.id)}>
-                <h2>{course.title}</h2>
-                <div className="class-card-stats">
-                  <span><strong>{course._count.enrollments}</strong> peserta</span>
-                  <span><strong>{course._count.assignments}</strong> latihan</span>
-                  <span><strong>{course._count.materials}</strong> materi</span>
-                </div>
-                <div className="class-card-stats">
-                  <span><strong>{waitingIn(course.id)}</strong> menunggu dinilai</span>
-                  <span><strong>{undecidedIn(course.id, course._count.enrollments)}</strong> belum diputuskan</span>
-                </div>
-              </Link>
+              <ReadingMorphCard
+                key={course.id}
+                title={course.title}
+                author={course._count.enrollments + " peserta · " + course._count.materials + " materi"}
+                synopsis={course.description}
+                stats={[
+                  { value: String(course._count.enrollments), label: "Peserta" },
+                  { value: String(waitingIn(course.id)), label: "Dinilai" },
+                  { value: String(undecidedIn(course.id, course._count.enrollments)), label: "Putuskan" },
+                  { value: String(course._count.assignments), label: "Latihan", restOnly: true },
+                ]}
+                scenes={courseScenes(course.title)}
+                resumeLabel="Buka kelas"
+                href={coursePath(course.id)}
+                width="100%"
+                height="440px"
+              />
             ))}
           </div>
         ) : (

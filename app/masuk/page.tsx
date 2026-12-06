@@ -2,8 +2,7 @@ import { redirect } from "next/navigation";
 import { AuthCard, AuthHero } from "@/components/auth-fuse-login";
 import { Brand } from "@/components/brand";
 import { getViewer } from "@/lib/access";
-import { demoAccounts } from "@/lib/demo";
-import { login } from "@/app/actions";
+import { login, quickLogin } from "@/app/actions";
 import styles from "./login.module.css";
 
 export const metadata = { title: "Masuk" };
@@ -19,8 +18,17 @@ export default async function LoginPage() {
           <span>Learning Management System</span>
         </header>
         <div className={styles.content}>
-          {/* Akun demo hanya ditampilkan di lokal; instance yang di-deploy memakai DEMO_PASSWORD. */}
-          <AuthCard action={login} demoAccounts={process.env.NODE_ENV !== "production" ? demoAccounts : undefined} />
+          <AuthCard action={login} />
+          {process.env.NODE_ENV === "development" && (
+            <form action={quickLogin} className={styles.quick} aria-label="Login cepat untuk pengujian">
+              <span>Login cepat (hanya mode pengembangan)</span>
+              <div>
+                <button className="button secondary compact" name="role" value="admin">Admin</button>
+                <button className="button secondary compact" name="role" value="teacher">Pengajar</button>
+                <button className="button secondary compact" name="role" value="student">Peserta</button>
+              </div>
+            </form>
+          )}
         </div>
         <p className={styles.support}>Butuh akun? Hubungi admin kelas.</p>
       </section>

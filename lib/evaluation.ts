@@ -3,12 +3,12 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import type { PassStatus, UserRole } from "@/generated/prisma/enums";
 import { predict, type PredictionFeatures, type PredictionResult } from "./prediction-client";
 
-type Actor = { id: string; role: UserRole };
+export type Actor = { id: string; role: UserRole };
 
 export class AccessDenied extends Error {}
 
 // Hanya pengajar kelas tersebut, untuk peserta yang terdaftar di kelas itu.
-async function assertTeachesStudent(db: PrismaClient, actor: Actor, courseId: string, studentId: string) {
+export async function assertTeachesStudent(db: PrismaClient, actor: Actor, courseId: string, studentId: string) {
   if (actor.role !== "TEACHER") throw new AccessDenied();
   const enrollment = await db.enrollment.findFirst({
     where: { courseId, studentId, course: { teacherId: actor.id } },
