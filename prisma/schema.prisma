@@ -35,6 +35,8 @@ model User {
   completions   MaterialCompletion[]
   followUps     FollowUp[]          @relation("FollowUpStudent")
   followUpsMade FollowUp[]          @relation("FollowUpTeacher")
+  reportsAbout  Report[]            @relation("ReportStudent")
+  reportsWritten Report[]           @relation("ReportAuthor")
 }
 
 model Session {
@@ -94,6 +96,7 @@ model Course {
   predictions Prediction[]
   evaluations Evaluation[]
   followUps   FollowUp[]
+  reports     Report[]
 
   @@index([teacherId])
 }
@@ -254,6 +257,37 @@ model Evaluation {
   predictionId String?
   prediction   Prediction? @relation(fields: [predictionId], references: [id], onDelete: SetNull)
   createdAt    DateTime    @default(now())
+  reports      Report[]
+
+  @@index([courseId, studentId, createdAt])
+}
+
+enum ReportStatus {
+  DRAFT
+  PUBLISHED
+}
+
+// Laporan kelulusan untuk peserta berstatus Lulus (keputusan pengajar).
+// Draf dibuat Gemini (atau templat bila Gemini gagal), lalu diedit dan diterbitkan pengajar.
+// Draf diubah di tempat; mengedit laporan yang sudah terbit menambah baris baru, jadi versi terbit tetap tersimpan.
+model Report {
+  id           String       @id @default(cuid())
+  courseId     String
+  course       Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      User         @relation("ReportStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User         @relation("ReportAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  // Keputusan Lulus yang menjadi dasar laporan.
+  evaluationId String?
+  evaluation   Evaluation?  @relation(fields: [evaluationId], references: [id], onDelete: SetNull)
+  content      String
+  // Asal draf pertama: "gemini:<model>" atau "templat".
+  source       String
+  status       ReportStatus @default(DRAFT)
+  publishedAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
   @@index([courseId, studentId, createdAt])
 }
