@@ -635,3 +635,12 @@ thead { background: rgba(238, 242, 248, .7); }
 .activity-bar, .bars-value.is-top, .cb-gauge-value { filter: drop-shadow(0 4px 6px rgba(37, 87, 214, .35)); }
 .cb-gauge-knob { filter: drop-shadow(0 3px 5px rgba(15, 23, 42, .25)); }
 .cell-agree, .cell-differ { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 3px rgba(15, 23, 42, .06); }
+
+/* Tombol lebih menonjol dari kartu: tepi tipis dan bayangan berlapis */
+:root {
+  --raised-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 2px 4px -1px rgba(15, 23, 42, .12), 0 8px 18px -8px rgba(15, 23, 42, .28), 0 0 0 1px rgba(15, 23, 42, .09), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(15, 23, 42, .06);
+  --glass-blue-shadow: 0 10px 22px -6px rgba(37, 87, 214, .55), 0 3px 8px -2px rgba(15, 23, 42, .25), 0 0 0 1px rgba(26, 66, 176, .35), inset 0 2px 2px rgba(255, 255, 255, .55), inset 0 -3px 5px rgba(15, 35, 110, .4);
+}
+.button.secondary, .sc-state:not(.is-done), .user-trigger { border-color: transparent; }
+.sc-state.is-done { box-shadow: 0 6px 14px -8px rgba(37, 87, 214, .45), 0 0 0 1px rgba(37, 99, 235, .25), inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -2px 3px rgba(37, 87, 214, .15); }
+.button.danger { box-shadow: 0 10px 22px -6px rgba(185, 28, 28, .5), 0 0 0 1px rgba(127, 29, 29, .3), inset 0 2px 2px rgba(255, 255, 255, .45), inset 0 -3px 5px rgba(127, 29, 29, .35); }
