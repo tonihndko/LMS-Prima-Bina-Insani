@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AssignmentList } from "@/components/assignment-list";
-import { ActivityBars, AgreementTable, countPass, PassStackBar, ProgressCell, ScoreStrip } from "@/components/charts";
+import { ActivityBars, AgreementTable, countPass, PassStackBar, ProgressCell, ScoreBands } from "@/components/charts";
 import { Flash } from "@/components/flash";
 import { PassBadge } from "@/components/pass-status";
 import { listAssignments } from "@/lib/classroom";
@@ -44,6 +44,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       return date >= day && date < new Date(day.getTime() + 86_400_000);
     }).length
   );
+  const nameOf = new Map(enrollments.map(({ studentId, student }) => [studentId, student.name]));
   const gradedPct = submissions.length ? Math.round((graded / submissions.length) * 100) : 0;
   const counts: [string, string | number, string?][] = isTeacher
     ? [
@@ -139,11 +140,12 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
           <div className="section-heading"><h2 id="sebaran-nilai">Sebaran nilai per latihan</h2></div>
           <div className="panel list-panel">
             {assignments.map((assignment) => {
-              const scores = assignment.submissions.flatMap(({ score }) => score === null ? [] : [score]);
+              const scores = assignment.submissions.flatMap(({ score, studentId }) =>
+                score === null ? [] : [{ score, name: nameOf.get(studentId) ?? "Peserta" }]);
               return (
                 <article className="task-row" key={assignment.id}>
                   <div className="task-main"><h3>{assignment.title}</h3><p>{scores.length} dinilai dari {assignment.submissions.length} jawaban</p></div>
-                  <ScoreStrip scores={scores} />
+                  <ScoreBands scores={scores} />
                 </article>
               );
             })}

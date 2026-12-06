@@ -333,10 +333,15 @@ tbody td { font-variant-numeric: tabular-nums; }
 .progress-cell { display: inline-flex; align-items: center; gap: 8px; }
 .progress-track { width: 44px; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .progress-track span { display: block; height: 100%; background: var(--primary); }
-.score-strip { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: .85rem; }
-.strip-axis, .strip-tick { stroke: var(--line); stroke-width: 2; }
-.strip-mean { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 2; }
-.strip-dot { fill: var(--primary); fill-opacity: .75; stroke: #fff; stroke-width: 1.5; }
+.score-bands { display: grid; gap: 8px; width: min(100%, 420px); margin-left: auto; font-size: .85rem; }
+.score-bands-head { display: flex; align-items: center; gap: 12px; }
+.score-bands-head .pass-bar { flex: 1; }
+.score-bands details summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
+.score-bands details summary::-webkit-details-marker { display: none; }
+.score-bands details summary:hover { text-decoration: underline; }
+.score-bands details[open] { flex-basis: 100%; }
+.score-bands details ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); columns: 2; }
+.score-bands details .muted { margin: 6px 0 0; }
 .section-gap { margin-top: 12px; }
 .agreement-head { padding: 16px 20px 0; }
 .agreement-head h3 { font-size: .95rem; }
