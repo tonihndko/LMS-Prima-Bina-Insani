@@ -10,7 +10,6 @@ import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion,
 
 export const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const IN_OUT: [number, number, number, number] = [0.65, 0, 0.35, 1];
-const CALM: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /** Angka yang menghitung naik ke nilainya sekali saat muncul. */
 export function Count({ value, suffix = "", duration = 1.2, delay = 0.2 }: { value: number; suffix?: string; duration?: number; delay?: number }) {
@@ -27,28 +26,38 @@ export function Count({ value, suffix = "", duration = 1.2, delay = 0.2 }: { val
 
 export interface PillLink { href: string; label: string; current: boolean }
 
-/** Tab berbentuk pill: kedua tepinya bergerak sendiri-sendiri, jadi pill meregang ke tab baru,
-    dan label berubah putih tepat di tepi pill (salinan label di-clip). */
+/** Tab pill "liquid glass": kapsul biru meluncur ke tab aktif, meregang sebentar saat berpindah.
+    Gaya diadaptasi dari rancangan navbar 3D di thread; animasi memakai transisi CSS (lihat globals.css). */
 export function PillTabs({ items, label }: { items: PillLink[]; label: string }) {
   const track = useRef<HTMLDivElement>(null);
-  const l = useMotionValue(0), r = useMotionValue(0), t = useMotionValue(0), b = useMotionValue(0), op = useMotionValue(0);
-  const clip = useTransform([l, r, t, b], ([a, c, d, e]) => `inset(${d}px ${c}px ${e}px ${a}px round 999px)`);
-  const prev = useRef<[number, number] | null>(null);
-  const reduce = useReducedMotion();
+  const pill = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const active = items.findIndex((it) => it.current);
   const place = useCallback((animated: boolean) => {
-    const box = track.current;
-    const el = box?.querySelector<HTMLElement>(`[data-tab="${active}"]`);
-    if (!box || !el || !el.offsetWidth) { op.set(0); prev.current = null; return; }
-    const L0 = el.offsetLeft, R0 = box.scrollWidth - (el.offsetLeft + el.offsetWidth);
-    t.set(el.offsetTop); b.set(box.offsetHeight - (el.offsetTop + el.offsetHeight));
-    const p = prev.current;
-    prev.current = [L0, R0];
-    if (!animated || reduce || !p) { l.set(L0); r.set(R0); op.set(1); return; }
-    const right = L0 > p[0];
-    animate(l, L0, { duration: right ? 0.55 : 0.36, ease: right ? IN_OUT : CALM });
-    animate(r, R0, { duration: right ? 0.36 : 0.55, ease: right ? CALM : IN_OUT });
-  }, [active, reduce, l, r, t, b, op]);
+    const p = pill.current;
+    const el = track.current?.querySelector<HTMLElement>(`[data-tab="${active}"]`);
+    if (!p) return;
+    if (!el || !el.offsetWidth) { p.style.opacity = "0"; placed.current = false; return; }
+    const x = el.offsetLeft;
+    p.style.opacity = "1";
+    p.style.width = el.offsetWidth + "px";
+    if (timer.current) clearTimeout(timer.current);
+    if (!animated || !placed.current) {
+      p.style.transition = "none";
+      p.style.transform = `translateX(${x}px)`;
+      void p.offsetWidth;
+      p.style.transition = "";
+      placed.current = true;
+      return;
+    }
+    p.classList.add("is-stretching");
+    p.style.transform = `translateX(${x}px) scaleX(1.09) scaleY(.94)`;
+    timer.current = setTimeout(() => {
+      p.style.transform = `translateX(${x}px)`;
+      p.classList.remove("is-stretching");
+    }, 190);
+  }, [active]);
   useLayoutEffect(() => { place(true); }, [place]);
   useEffect(() => {
     const box = track.current;
@@ -60,12 +69,10 @@ export function PillTabs({ items, label }: { items: PillLink[]; label: string })
   return (
     <nav aria-label={label} className="cb-tabs">
       <div ref={track} className="cb-tabs-track">
+        <span ref={pill} aria-hidden="true" className="cb-tabs-pill" />
         {items.map((it, i) => (
           <Link key={it.href} href={it.href} data-tab={i} aria-current={it.current ? "page" : undefined} className="cb-tab">{it.label}</Link>
         ))}
-        <motion.span aria-hidden="true" className="cb-tabs-ink" style={{ clipPath: clip, opacity: op }}>
-          {items.map((it) => <span key={it.href} className="cb-tab">{it.label}</span>)}
-        </motion.span>
       </div>
     </nav>
   );

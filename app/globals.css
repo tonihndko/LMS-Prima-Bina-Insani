@@ -416,17 +416,7 @@ tbody td { font-variant-numeric: tabular-nums; }
 .cb-topbar-tabs { display: flex; justify-content: center; min-width: 0; }
 .cb-topbar-end { display: flex; align-items: center; gap: 12px; }
 
-/* Tab pill: label biasa di bawah, salinan putih di atas yang di-clip mengikuti pill */
-.cb-tabs { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; border-radius: 999px; background: var(--cb-glass); box-shadow: inset 0 0 0 1px var(--cb-rim), var(--cb-shadow); }
-.cb-tabs::-webkit-scrollbar { display: none; }
-.cb-tabs-track { position: relative; display: flex; gap: 2px; width: max-content; padding: 4px; }
-.cb-tab { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 999px; color: var(--ink); font-size: .875rem; font-weight: 600; white-space: nowrap; transition: background-color .2s; }
-a.cb-tab:hover { background: var(--cb-well); }
-a.cb-tab:focus-visible { outline-offset: -2px; }
-.cb-tabs-ink { position: absolute; inset: 0; z-index: 2; display: flex; gap: 2px; padding: 4px; background: var(--primary); color: #fff; pointer-events: none; }
-.cb-tabs-ink .cb-tab { color: #fff; }
 
-/* Dock: pill gelap, ikon putih, tooltip di kanan */
 
 .workspace { padding: 8px 28px 64px; }
 .container { max-width: 1400px; }
@@ -579,3 +569,33 @@ tbody tr:hover { background: rgba(255, 255, 255, .55); }
 .chapter-group + .chapter-group { margin-top: 28px; }
 .chapter-group:first-of-type { margin-top: 24px; }
 .chapter-title { margin: 0 0 10px; font-size: 1.0625rem; letter-spacing: -.01em; }
+
+/* Tekstur 3D: permukaan bergradasi, butiran halus, bayangan luar dan dalam (navbar dan kartu) */
+:root {
+  --tex-grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+  --tex-surface: var(--tex-grain), linear-gradient(180deg, #f8fafc 0%, #eef2f8 100%);
+  --tex-shadow: 0 14px 30px -10px rgba(15, 23, 42, .14), 0 4px 10px -2px rgba(15, 23, 42, .06), inset 0 2px 5px rgba(15, 23, 42, .08), inset 0 -1px 2px rgba(255, 255, 255, .95);
+  --tex-border: 1px solid rgba(255, 255, 255, .95);
+}
+
+.cb-tabs { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; border-radius: 999px; background: var(--tex-surface); border: var(--tex-border); box-shadow: var(--tex-shadow); }
+.cb-tabs::-webkit-scrollbar { display: none; }
+.cb-tabs-track { position: relative; display: flex; gap: 4px; width: max-content; padding: 7px; }
+.cb-tab { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 20px; border-radius: 999px; color: #334155; font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; transition: color .28s ease, transform .18s cubic-bezier(.22, 1, .36, 1); -webkit-tap-highlight-color: transparent; }
+a.cb-tab:not([aria-current]):hover { color: #0f172a; }
+a.cb-tab:active { transform: scale(.96); }
+a.cb-tab:focus-visible { outline-offset: -2px; }
+.cb-tab[aria-current] { color: #fff; text-shadow: 0 1px 2px rgba(10, 25, 80, .35); }
+.cb-tabs-pill { position: absolute; top: 7px; bottom: 7px; left: 0; z-index: 1; border-radius: 999px; pointer-events: none; opacity: 0;
+  background: radial-gradient(115% 85% at 50% 0%, rgba(255, 255, 255, .42) 0%, transparent 58%), linear-gradient(180deg, rgba(61, 113, 247, .92) 0%, rgba(37, 87, 214, .94) 55%, rgba(26, 66, 176, .96) 100%);
+  border: 1px solid rgba(255, 255, 255, .38);
+  box-shadow: 0 10px 22px -5px rgba(37, 87, 214, .52), 0 3px 8px -2px rgba(15, 23, 42, .22), inset 0 2px 2px rgba(255, 255, 255, .58), inset 0 -3px 5px rgba(15, 35, 110, .42);
+  transition: transform .52s cubic-bezier(.32, 1.32, .58, 1), width .52s cubic-bezier(.32, 1.32, .58, 1), filter .28s ease; will-change: transform, width; }
+.cb-tabs-pill::before { content: ""; position: absolute; inset: 1.5px 6px auto 6px; height: 44%; border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, .46) 0%, rgba(255, 255, 255, .06) 100%); }
+.cb-tabs-pill::after { content: ""; position: absolute; inset: 0; border-radius: 999px; background: radial-gradient(60% 90% at 50% 100%, rgba(125, 211, 252, .35) 0%, transparent 70%); }
+.cb-tabs-pill.is-stretching { filter: brightness(1.07) saturate(1.15); }
+@media (prefers-reduced-motion: reduce) { .cb-tabs-pill, .cb-tab { transition: none; } }
+
+/* Kartu memakai tekstur yang sama. Kartu pertama/kedua statistik tetap biru (selektornya lebih spesifik). */
+.panel, .class-card, .stat, .sc-week, .sc-index { background: var(--tex-surface); border: var(--tex-border); box-shadow: var(--tex-shadow); }
+.sc-item { background: var(--tex-grain), linear-gradient(180deg, #ffffff 0%, #f6f8fc 100%); border: var(--tex-border); box-shadow: 0 6px 14px -8px rgba(15, 23, 42, .14), inset 0 -1px 2px rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(15, 23, 42, .05); }
