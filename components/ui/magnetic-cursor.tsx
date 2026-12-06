@@ -162,8 +162,11 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
 
     const magneticElements = gsap.utils.toArray<HTMLElement>(`[${hoverAttribute}]`);
     magneticElements.forEach((el) => {
-      const xTo = gsap.quickTo(el, "x", { duration: 1, ease: "elastic.out(1, 0.3)" });
-      const yTo = gsap.quickTo(el, "y", { duration: 1, ease: "elastic.out(1, 0.3)" });
+      // data-magnetic-strength menimpa magneticFactor untuk elemen besar (mis. kartu): tarikan kecil, tanpa pantulan elastis.
+      const strength = el.dataset.magneticStrength ? Number(el.dataset.magneticStrength) : null;
+      const ease = strength === null ? "elastic.out(1, 0.3)" : "power3.out";
+      const xTo = gsap.quickTo(el, "x", { duration: strength === null ? 1 : 0.6, ease });
+      const yTo = gsap.quickTo(el, "y", { duration: strength === null ? 1 : 0.6, ease });
 
       const handlePointerEnter = () => {
         const state = cursorStateRef.current;
@@ -223,9 +226,9 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
         if (rafId || prefersReducedMotion) return;
         rafId = requestAnimationFrame(() => {
           const { height, width, left, top } = el.getBoundingClientRect();
-          const { magneticFactor } = configRef.current;
-          xTo((event.clientX - (left + width / 2)) * magneticFactor);
-          yTo((event.clientY - (top + height / 2)) * magneticFactor);
+          const factor = strength ?? configRef.current.magneticFactor;
+          xTo((event.clientX - (left + width / 2)) * factor);
+          yTo((event.clientY - (top + height / 2)) * factor);
           rafId = null;
         });
       };

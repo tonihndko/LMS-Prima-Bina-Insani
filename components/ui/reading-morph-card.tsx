@@ -467,6 +467,7 @@ export default function ReadingMorphCard({
       data-open={isOpen ? "true" : "false"}
       data-magnetic
       data-magnetic-color="#dbeafe"
+      data-magnetic-strength="0.03"
       onPointerEnter={(e) => { if (e.pointerType === "mouse") setHovered(true) }}
       onPointerLeave={(e) => { if (e.pointerType === "mouse") setHovered(false) }}
       onPointerUp={(e) => {
