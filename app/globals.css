@@ -582,10 +582,10 @@ tbody tr:hover { background: rgba(255, 255, 255, .55); }
 .cb-tabs::-webkit-scrollbar { display: none; }
 .cb-tabs-track { position: relative; display: flex; gap: 4px; width: max-content; padding: 7px; }
 .cb-tab { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 20px; border-radius: 999px; color: #334155; font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; transition: color .28s ease, transform .18s cubic-bezier(.22, 1, .36, 1); -webkit-tap-highlight-color: transparent; }
-a.cb-tab:not([aria-current]):hover { color: #0f172a; }
+a.cb-tab:not(.is-active):hover { color: #0f172a; }
 a.cb-tab:active { transform: scale(.96); }
 a.cb-tab:focus-visible { outline-offset: -2px; }
-.cb-tab[aria-current] { color: #fff; text-shadow: 0 1px 2px rgba(10, 25, 80, .35); }
+.cb-tab.is-active { color: #fff; text-shadow: 0 1px 2px rgba(10, 25, 80, .35); }
 .cb-tabs-pill { position: absolute; top: 7px; bottom: 7px; left: 0; z-index: 1; border-radius: 999px; pointer-events: none; opacity: 0;
   background: radial-gradient(115% 85% at 50% 0%, rgba(255, 255, 255, .42) 0%, transparent 58%), linear-gradient(180deg, rgba(61, 113, 247, .92) 0%, rgba(37, 87, 214, .94) 55%, rgba(26, 66, 176, .96) 100%);
   border: 1px solid rgba(255, 255, 255, .38);

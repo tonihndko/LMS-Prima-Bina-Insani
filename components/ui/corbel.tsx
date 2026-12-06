@@ -26,43 +26,55 @@ export function Count({ value, suffix = "", duration = 1.2, delay = 0.2 }: { val
 
 export interface PillLink { href: string; label: string; current: boolean }
 
+// Posisi kapsul terakhir, di luar komponen: navbar bisa dipasang ulang saat pindah halaman,
+// dan kapsul tetap meluncur dari posisi lama ke tab baru.
+let lastPill: { x: number; w: number } | null = null;
+
 /** Tab pill "liquid glass": kapsul biru meluncur ke tab aktif, meregang sebentar saat berpindah.
-    Gaya diadaptasi dari rancangan navbar 3D di thread; animasi memakai transisi CSS (lihat globals.css). */
+    Kapsul langsung bergerak saat tab diklik, tanpa menunggu halaman baru selesai dimuat. */
 export function PillTabs({ items, label }: { items: PillLink[]; label: string }) {
   const track = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
-  const placed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const active = items.findIndex((it) => it.current);
+  const [pending, setPending] = useState<string | null>(null);
+  const current = items.findIndex((it) => it.current);
+  const pendingIndex = pending ? items.findIndex((it) => it.href === pending) : -1;
+  const active = pendingIndex >= 0 ? pendingIndex : current;
+  // Halaman baru sudah tampil: tab aktif dari alamat menggantikan klik yang tertunda.
+  useEffect(() => { setPending(null); }, [current]);
+
   const place = useCallback((animated: boolean) => {
     const p = pill.current;
     const el = track.current?.querySelector<HTMLElement>(`[data-tab="${active}"]`);
     if (!p) return;
-    if (!el || !el.offsetWidth) { p.style.opacity = "0"; placed.current = false; return; }
-    const x = el.offsetLeft;
+    if (!el || !el.offsetWidth) { p.style.opacity = "0"; lastPill = null; return; }
+    const x = el.offsetLeft, w = el.offsetWidth;
+    const from = lastPill;
+    lastPill = { x, w };
     p.style.opacity = "1";
-    p.style.width = el.offsetWidth + "px";
     if (timer.current) clearTimeout(timer.current);
-    if (!animated || !placed.current) {
-      p.style.transition = "none";
-      p.style.transform = `translateX(${x}px)`;
-      void p.offsetWidth;
-      p.style.transition = "";
-      placed.current = true;
+    const set = (tx: number, tw: number, stretch = "") => { p.style.width = tw + "px"; p.style.transform = `translateX(${tx}px)${stretch}`; };
+    if (!animated || !from || (from.x === x && from.w === w)) {
+      p.style.transition = "none"; set(x, w); void p.offsetWidth; p.style.transition = "";
       return;
     }
+    // Mulai dari posisi lama tanpa transisi, lalu luncurkan ke posisi baru.
+    if (p.style.transform === "" || p.dataset.mounted !== "1") {
+      p.style.transition = "none"; set(from.x, from.w); void p.offsetWidth; p.style.transition = "";
+    }
+    p.dataset.mounted = "1";
     p.classList.add("is-stretching");
-    p.style.transform = `translateX(${x}px) scaleX(1.09) scaleY(.94)`;
-    timer.current = setTimeout(() => {
-      p.style.transform = `translateX(${x}px)`;
-      p.classList.remove("is-stretching");
-    }, 190);
+    set(x, w, " scaleX(1.09) scaleY(.94)");
+    timer.current = setTimeout(() => { set(x, w); p.classList.remove("is-stretching"); }, 190);
   }, [active]);
+
   useLayoutEffect(() => { place(true); }, [place]);
   useEffect(() => {
     const box = track.current;
     if (!box) return;
-    const ro = new ResizeObserver(() => place(false));
+    let width = box.offsetWidth;
+    // Hanya atur ulang bila lebar navbar benar-benar berubah (mis. tab bertambah atau jendela diubah).
+    const ro = new ResizeObserver(() => { if (box.offsetWidth !== width) { width = box.offsetWidth; place(true); } });
     ro.observe(box);
     return () => ro.disconnect();
   }, [place]);
@@ -71,7 +83,8 @@ export function PillTabs({ items, label }: { items: PillLink[]; label: string })
       <div ref={track} className="cb-tabs-track">
         <span ref={pill} aria-hidden="true" className="cb-tabs-pill" />
         {items.map((it, i) => (
-          <Link key={it.href} href={it.href} data-tab={i} aria-current={it.current ? "page" : undefined} className="cb-tab">{it.label}</Link>
+          <Link key={it.href} href={it.href} data-tab={i} aria-current={it.current ? "page" : undefined}
+            className={"cb-tab" + (i === active ? " is-active" : "")} onClick={() => { if (!it.current) setPending(it.href); }}>{it.label}</Link>
         ))}
       </div>
     </nav>
