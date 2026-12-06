@@ -34,7 +34,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
     return (
       <>
         <Flash ok={ok} />
-        <StudentCourse course={{ ...course, teacher }} materials={materials} assignments={assignments} graduation={graduation} tab={tab === "nilai" ? "nilai" : "kursus"} />
+        <StudentCourse course={{ ...course, teacher }} materials={materials} assignments={assignments} graduation={graduation} studentName={user.name} tab={tab === "nilai" ? "nilai" : "kursus"} />
       </>
     );
   }
