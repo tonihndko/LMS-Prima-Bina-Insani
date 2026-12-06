@@ -9,15 +9,32 @@ import { db } from "@/lib/db";
 import { latestReviewByStudent } from "@/lib/evaluation";
 import { coursePath, lastNDays } from "@/lib/presentation";
 import { Count } from "@/components/ui/corbel";
+import { StudentCourse } from "@/components/student-course";
 
 export const metadata = { title: "Dashboard kelas" };
 
-export default async function CoursePage({ params, searchParams }: { params: Promise<{ courseId: string }>; searchParams: Promise<{ ok?: string }> }) {
+export default async function CoursePage({ params, searchParams }: { params: Promise<{ courseId: string }>; searchParams: Promise<{ ok?: string; tab?: string }> }) {
   const { courseId } = await params;
-  const { ok } = await searchParams;
+  const { ok, tab } = await searchParams;
   const user = await requireUser();
   const course = await getCourse(courseId, user);
   const isTeacher = course.teacherId === user.id;
+  if (!isTeacher) {
+    const [assignments, materials, teacher] = await Promise.all([
+      listAssignments(courseId, user.id),
+      db.material.findMany({
+        where: { courseId },
+        select: { id: true, title: true, createdAt: true, completions: { where: { studentId: user.id }, select: { studentId: true } } },
+      }),
+      db.user.findUniqueOrThrow({ where: { id: course.teacherId }, select: { name: true } }),
+    ]);
+    return (
+      <>
+        <Flash ok={ok} />
+        <StudentCourse course={{ ...course, teacher }} materials={materials} assignments={assignments} tab={tab === "nilai" ? "nilai" : "kursus"} />
+      </>
+    );
+  }
 
   const [assignments, enrollments, materialCount, completions, openFollowUps, review] = await Promise.all([
     listAssignments(courseId, isTeacher ? undefined : user.id),

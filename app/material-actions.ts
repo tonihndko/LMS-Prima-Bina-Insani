@@ -108,7 +108,7 @@ export async function reuseMaterial(courseId: string, materialId: string, _state
   redirect(materialPath(targetId, copy.id) + "?ok=material-reused");
 }
 
-export async function setMaterialCompleted(courseId: string, materialId: string, completed: boolean) {
+export async function setMaterialCompleted(courseId: string, materialId: string, completed: boolean, back: "material" | "course") {
   const user = await requireUser();
   if (user.role !== "STUDENT") notFound();
   await getCourse(courseId, user);
@@ -122,7 +122,8 @@ export async function setMaterialCompleted(courseId: string, materialId: string,
     await db.materialCompletion.deleteMany({ where: key });
   }
   refresh(courseId, materialId);
-  redirect(materialPath(courseId, materialId) + "?ok=" + (completed ? "completed" : "uncompleted"));
+  const ok = "?ok=" + (completed ? "completed" : "uncompleted");
+  redirect(back === "course" ? coursePath(courseId) + ok + "#m-" + materialId : materialPath(courseId, materialId) + ok);
 }
 
 export async function deleteMaterial(courseId: string, materialId: string, _state: FormState, form: FormData): Promise<FormState> {
