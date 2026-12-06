@@ -4,6 +4,8 @@ import { setMaterialCompleted } from "@/app/material-actions";
 import { assignmentPath, byChapter, NO_CHAPTER, coursePath, displayDate, isLate } from "@/lib/presentation";
 import { CourseHero } from "@/components/course-hero";
 import { PassBadge } from "@/components/pass-status";
+import { PrintButton, PrintPortal } from "@/components/print-button";
+import { INSTITUTION_ADDRESS, PLATFORM_NAME } from "@/lib/brand";
 import type { PassStatus } from "@/generated/prisma/enums";
 
 type Graduation = { status: PassStatus | null; decidedAt: Date | null; report: { content: string; publishedAt: Date | null; author: { name: string } } | null };
@@ -16,11 +18,12 @@ type Item =
 
 // Halaman kelas untuk peserta: header bergambar, tab Kursus/Nilai, isi kelas per pekan, dan indeks di samping.
 // Isi dikelompokkan per bab (diisi pengajar di form materi/latihan); item tanpa bab di akhir.
-export function StudentCourse({ course, materials, assignments, graduation, tab }: {
+export function StudentCourse({ course, materials, assignments, graduation, studentName, tab }: {
   course: { id: string; title: string; description: string; teacher: { name: string } };
   materials: Material[];
   assignments: Assignment[];
   graduation: Graduation;
+  studentName: string;
   tab: "kursus" | "nilai";
 }) {
   const items: Item[] = [
@@ -66,7 +69,10 @@ export function StudentCourse({ course, materials, assignments, graduation, tab 
           <Link data-magnetic href={base + "?tab=nilai"} aria-current={tab === "nilai" ? "page" : undefined}>Nilai</Link>
         </nav>
 
-        {tab === "nilai" ? <><GraduationCard graduation={graduation} /><Grades courseId={course.id} assignments={assignments} /></> : (
+        {tab === "nilai" ? <><GraduationCard graduation={graduation} />
+          {graduation.status === "LULUS" && graduation.report && (
+            <PrintSheet studentName={studentName} course={course} materials={materials} assignments={assignments} report={graduation.report} />
+          )}<Grades courseId={course.id} assignments={assignments} /></> : (
           items.length ? chapters.map(([chapter, list], i) => (
             <details key={chapter} id={"bab-" + (i + 1)} className="sc-week" open>
               <summary>
@@ -126,9 +132,53 @@ function GraduationCard({ graduation: { status, decidedAt, report } }: { graduat
           <h3>Laporan kelulusan</h3>
           <p className="prose">{report.content}</p>
           <p className="muted">{report.author.name} · terbit {displayDate(report.publishedAt!)}</p>
+          <PrintButton />
         </article>
       ) : <p className="muted">Laporan kelulusan sedang disiapkan pengajar.</p>)}
     </section>
+  );
+}
+
+// Lembar cetak laporan kelulusan. Hanya tampil saat dicetak (lihat @media print di globals.css).
+function PrintSheet({ studentName, course, materials, assignments, report }: {
+  studentName: string;
+  course: { title: string; teacher: { name: string } };
+  materials: Material[];
+  assignments: Assignment[];
+  report: NonNullable<Graduation["report"]>;
+}) {
+  const scores = assignments.flatMap(({ submissions }) => submissions[0]?.score ?? []);
+  const average = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+  const doneMaterials = materials.filter((m) => m.completions.length).length;
+  const submitted = assignments.filter((a) => a.submissions.length).length;
+  const date = report.publishedAt!.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+  return (
+    <PrintPortal>
+    <article className="print-sheet" aria-hidden="true">
+      <header className="ps-kop">
+        <img src="/logo-prima-bina-insani.svg" alt="" />
+        <div><strong>{PLATFORM_NAME}</strong><span>Lembaga Pelatihan · {INSTITUTION_ADDRESS}</span></div>
+      </header>
+      <h1>Laporan Kelulusan Peserta</h1>
+      <dl className="ps-data">
+        <dt>Nama</dt><dd>{studentName}</dd>
+        <dt>Kelas</dt><dd>{course.title}</dd>
+        <dt>Pengajar</dt><dd>{course.teacher.name}</dd>
+        <dt>Status</dt><dd><span className="ps-badge">LULUS</span></dd>
+      </dl>
+      <div className="ps-stats">
+        <div><span>Rata-rata nilai</span><strong>{average ?? "–"}</strong></div>
+        <div><span>Materi selesai</span><strong>{materials.length ? Math.round((doneMaterials / materials.length) * 100) + "%" : "–"}</strong></div>
+        <div><span>Latihan dikumpulkan</span><strong>{submitted} / {assignments.length}</strong></div>
+      </div>
+      <p className="ps-body">{report.content}</p>
+      <footer className="ps-sign">
+        <span>Diterbitkan {date}</span>
+        <span>Pengajar,</span>
+        <strong>{report.author.name}</strong>
+      </footer>
+    </article>
+    </PrintPortal>
   );
 }
 
