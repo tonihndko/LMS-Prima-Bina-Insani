@@ -17,7 +17,7 @@ export async function draftReport(
   fetchImpl: typeof fetch = fetch,
 ): Promise<Draft> {
   const key = env.GEMINI_API_KEY?.trim();
-  const model = env.GEMINI_MODEL?.trim() || "gemini-flash-latest";
+  const model = env.GEMINI_MODEL?.trim() || "gemini-3.5-flash";
   if (key) {
     try {
       const response = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -25,14 +25,18 @@ export async function draftReport(
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: buildReportPrompt(input) }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 2048 },
+          // Model 3.x "berpikir" dulu dan token pikirannya ikut dihitung; level rendah cukup untuk laporan singkat.
+          generationConfig: { temperature: 0.4, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "low" } },
         }),
         signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
         cache: "no-store",
       });
       if (!response.ok) throw new Error("HTTP " + response.status);
-      const body = await response.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-      const text = body.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
+      const body = await response.json() as { candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[] };
+      const candidate = body.candidates?.[0];
+      // Teks yang terpotong (mis. MAX_TOKENS) tidak dipakai.
+      if (candidate?.finishReason !== "STOP") throw new Error("Selesai tidak normal: " + candidate?.finishReason);
+      const text = candidate.content?.parts?.map((part) => part.text ?? "").join("").trim();
       if (text) return { content: text.slice(0, 8000), source: "gemini:" + model };
       throw new Error("Respons kosong");
     } catch (error) {

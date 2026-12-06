@@ -21,12 +21,13 @@ describe("draf laporan", () => {
   });
 
   it("memakai teks Gemini bila berhasil", async () => {
-    const ok = respond(200, { candidates: [{ content: { parts: [{ text: " Selamat! " }] } }] });
+    const ok = respond(200, { candidates: [{ finishReason: "STOP", content: { parts: [{ text: " Selamat! " }] } }] });
     expect(await draftReport(input, { GEMINI_API_KEY: "k", GEMINI_MODEL: "m" }, ok)).toEqual({ content: "Selamat!", source: "gemini:m" });
   });
 
-  it("Gemini gagal atau kosong: jatuh ke templat", async () => {
-    for (const fetchImpl of [respond(500, {}), respond(200, { candidates: [] })]) {
+  it("Gemini gagal, kosong, atau terpotong: jatuh ke templat", async () => {
+    const cut = respond(200, { candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: "Selamat, Anda" }] } }] });
+    for (const fetchImpl of [respond(500, {}), respond(200, { candidates: [] }), cut]) {
       expect((await draftReport(input, { GEMINI_API_KEY: "k" }, fetchImpl)).source).toBe(TEMPLATE_SOURCE);
     }
   });
