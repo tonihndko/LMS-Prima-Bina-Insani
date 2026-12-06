@@ -6,14 +6,14 @@ import type { UserRole } from "@/generated/prisma/enums";
 import { auth } from "./auth";
 import { db } from "./db";
 
-type Viewer = { id: string; name: string; role: UserRole };
+type Viewer = { id: string; name: string; email: string; role: UserRole };
 
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
   return db.user.findFirst({
     where: { id: session.user.id, active: true },
-    select: { id: true, name: true, role: true },
+    select: { id: true, name: true, email: true, role: true },
   });
 });
 
