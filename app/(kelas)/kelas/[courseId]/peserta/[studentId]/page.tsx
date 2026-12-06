@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { Flash } from "@/components/flash";
 import { PassReview } from "@/components/pass-review";
+import { ReportPanel } from "@/components/report-panel";
 import { Status } from "@/components/status";
 import { getTeachingCourse, requireUser } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -29,7 +30,7 @@ export default async function StudentProgressPage({
   });
   if (!enrollment) notFound();
 
-  const [materials, assignments, followUps, predictions, evaluations] = await Promise.all([
+  const [materials, assignments, followUps, predictions, evaluations, reports] = await Promise.all([
     db.material.findMany({
       where: { courseId },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -57,6 +58,12 @@ export default async function StudentProgressPage({
       take: 20,
       select: { id: true, status: true, reason: true, createdAt: true, teacher: { select: { name: true } }, prediction: { select: { label: true } } },
     }),
+    db.report.findMany({
+      where: { courseId, studentId },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: { id: true, content: true, source: true, status: true, publishedAt: true, updatedAt: true, author: { select: { name: true } } },
+    }),
   ]);
   const { student } = enrollment;
   const done = materials.filter((material) => material.completions.length).length;
@@ -83,6 +90,7 @@ export default async function StudentProgressPage({
       </div>
 
       <PassReview courseId={courseId} studentId={studentId} predictions={predictions} evaluations={evaluations} />
+      <ReportPanel courseId={courseId} studentId={studentId} passed={evaluations[0]?.status === "LULUS"} reports={reports} />
 
       <section className="section" aria-labelledby="tindak-lanjut">
         <div className="section-heading"><p className="eyebrow accent">Pendampingan</p><h2 id="tindak-lanjut">Tindak lanjut</h2></div>

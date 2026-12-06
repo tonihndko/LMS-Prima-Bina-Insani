@@ -644,3 +644,15 @@ thead { background: rgba(238, 242, 248, .7); }
 .button.secondary, .sc-state:not(.is-done), .user-trigger { border-color: transparent; }
 .sc-state.is-done { box-shadow: 0 6px 14px -8px rgba(37, 87, 214, .45), 0 0 0 1px rgba(37, 99, 235, .25), inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -2px 3px rgba(37, 87, 214, .15); }
 .button.danger { box-shadow: 0 10px 22px -6px rgba(185, 28, 28, .5), 0 0 0 1px rgba(127, 29, 29, .3), inset 0 2px 2px rgba(255, 255, 255, .45), inset 0 -3px 5px rgba(127, 29, 29, .35); }
+
+/* Laporan kelulusan */
+.form-footer { display: flex; flex-wrap: wrap; gap: 10px; }
+.report-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.report-head p { margin: 0; }
+.report-regen { margin-top: 15px; }
+.report-regen summary { cursor: pointer; color: var(--primary-dark); font-size: .875rem; font-weight: 600; }
+.prose.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-graduation { margin-bottom: 17px; }
+.sc-report { margin-top: 14px; padding: 18px 20px; border-radius: 16px; background: var(--raised, #fff); box-shadow: var(--raised-shadow, inset 0 0 0 1px var(--cb-line)); }
+.sc-report h3 { margin: 0; font-size: 1rem; color: var(--primary-dark); }
+.sc-report .prose { line-height: 1.65; }
