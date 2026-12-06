@@ -105,52 +105,6 @@
   margin-top: 4px;
 }
 
-.demo {
-  margin-top: 24px;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-  font-size: .8125rem;
-}
-
-.demo summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 40px;
-  color: var(--primary-dark);
-  cursor: pointer;
-  font-weight: 600;
-  list-style: none;
-}
-
-.demo summary::-webkit-details-marker { display: none; }
-
-.demo summary::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  margin-inline-end: 4px;
-  transform: translateY(-2px) rotate(45deg);
-}
-
-.demo[open] summary::after { transform: translateY(2px) rotate(225deg); }
-
-.demo dl {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px 16px;
-  margin: 8px 0 0;
-  border-radius: 10px;
-  padding: 12px;
-  background: var(--canvas);
-}
-
-.demo dt { color: var(--muted); }
-.demo dd { margin: 0; overflow-wrap: anywhere; }
-
 .hero {
   display: flex;
   align-items: flex-end;

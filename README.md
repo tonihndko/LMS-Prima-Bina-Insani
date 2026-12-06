@@ -36,7 +36,7 @@ Gunakan database demo untuk setup karena perintah tersebut menambahkan akun dan 
 | Peserta 1 | peserta@primecaps.test |
 | Peserta 2 | peserta2@primecaps.test |
 
-Kata sandi akun demo lokal adalah **PrimeCapsDemo2026!**. Nilai ini hanya default lokal; instance yang di-deploy memakai `DEMO_PASSWORD` dan tidak menampilkan akun demo di halaman masuk.
+Kata sandi akun demo lokal adalah **PrimeCapsDemo2026!**. Nilai ini hanya default lokal; instance yang di-deploy memakai `DEMO_PASSWORD`. Akun demo tidak ditampilkan di halaman masuk.
 
 1. Masuk sebagai admin untuk mengelola akun, menugaskan pengajar, menempatkan peserta, dan melihat rekap.
 2. Masuk sebagai pengajar. Dari menu Materi, unggah bahan pembelajaran. Dari menu Latihan, buat latihan baru di kelas Dasar Analisis Data.

@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { AuthCard, AuthHero } from "@/components/auth-fuse-login";
 import { Brand } from "@/components/brand";
 import { getViewer } from "@/lib/access";
-import { demoAccounts } from "@/lib/demo";
 import { login } from "@/app/actions";
 import styles from "./login.module.css";
 
@@ -19,8 +18,7 @@ export default async function LoginPage() {
           <span>Learning Management System</span>
         </header>
         <div className={styles.content}>
-          {/* Akun demo hanya ditampilkan di lokal; instance yang di-deploy memakai DEMO_PASSWORD. */}
-          <AuthCard action={login} demoAccounts={process.env.NODE_ENV !== "production" ? demoAccounts : undefined} />
+          <AuthCard action={login} />
         </div>
         <p className={styles.support}>Butuh akun? Hubungi admin kelas.</p>
       </section>
