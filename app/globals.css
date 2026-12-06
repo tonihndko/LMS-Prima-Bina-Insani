@@ -263,6 +263,7 @@ tbody td { font-variant-numeric: tabular-nums; }
 @media (max-width: 800px) {
   .chart-panel { grid-template-columns: minmax(0, 1fr); }
 }
+.morph-grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); }
 .class-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .class-card { display: grid; gap: 8px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); transition: border-color .15s cubic-bezier(.22,1,.36,1); }
 .class-card:hover { border-color: var(--primary-light); }
