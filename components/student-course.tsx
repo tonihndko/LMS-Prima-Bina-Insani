@@ -3,6 +3,10 @@ import { ChevronDown, ClipboardCheck, FileText } from "lucide-react";
 import { setMaterialCompleted } from "@/app/material-actions";
 import { assignmentPath, byChapter, NO_CHAPTER, coursePath, displayDate, isLate } from "@/lib/presentation";
 import { CourseHero } from "@/components/course-hero";
+import { PassBadge } from "@/components/pass-status";
+import type { PassStatus } from "@/generated/prisma/enums";
+
+type Graduation = { status: PassStatus | null; decidedAt: Date | null; report: { content: string; publishedAt: Date | null; author: { name: string } } | null };
 
 type Assignment = { id: string; title: string; chapter: string | null; createdAt: Date; dueAt: Date | null; submissions: { score: number | null; submittedAt: Date }[] };
 type Material = { id: string; title: string; chapter: string | null; createdAt: Date; completions: unknown[] };
@@ -12,10 +16,11 @@ type Item =
 
 // Halaman kelas untuk peserta: header bergambar, tab Kursus/Nilai, isi kelas per pekan, dan indeks di samping.
 // Isi dikelompokkan per bab (diisi pengajar di form materi/latihan); item tanpa bab di akhir.
-export function StudentCourse({ course, materials, assignments, tab }: {
+export function StudentCourse({ course, materials, assignments, graduation, tab }: {
   course: { id: string; title: string; description: string; teacher: { name: string } };
   materials: Material[];
   assignments: Assignment[];
+  graduation: Graduation;
   tab: "kursus" | "nilai";
 }) {
   const items: Item[] = [
@@ -61,7 +66,7 @@ export function StudentCourse({ course, materials, assignments, tab }: {
           <Link data-magnetic href={base + "?tab=nilai"} aria-current={tab === "nilai" ? "page" : undefined}>Nilai</Link>
         </nav>
 
-        {tab === "nilai" ? <Grades courseId={course.id} assignments={assignments} /> : (
+        {tab === "nilai" ? <><GraduationCard graduation={graduation} /><Grades courseId={course.id} assignments={assignments} /></> : (
           items.length ? chapters.map(([chapter, list], i) => (
             <details key={chapter} id={"bab-" + (i + 1)} className="sc-week" open>
               <summary>
@@ -103,6 +108,27 @@ export function StudentCourse({ course, materials, assignments, tab }: {
         )}
       </div>
     </div>
+  );
+}
+
+// Hanya keputusan pengajar yang ditampilkan, bukan prediksi model.
+function GraduationCard({ graduation: { status, decidedAt, report } }: { graduation: Graduation }) {
+  return (
+    <section className="sc-week sc-graduation" aria-labelledby="kelulusan-saya">
+      <div className="sc-grades-head">
+        <h2 id="kelulusan-saya">Status kelulusan</h2>
+        <PassBadge status={status} prefix={status ? undefined : "Keputusan"} />
+      </div>
+      {!status ? <p className="muted">Pengajar belum menetapkan status kelulusan Anda di kelas ini.</p>
+        : <p className="muted">Ditetapkan pengajar {displayDate(decidedAt!)}.</p>}
+      {status === "LULUS" && (report ? (
+        <article className="sc-report">
+          <h3>Laporan kelulusan</h3>
+          <p className="prose">{report.content}</p>
+          <p className="muted">{report.author.name} · terbit {displayDate(report.publishedAt!)}</p>
+        </article>
+      ) : <p className="muted">Laporan kelulusan sedang disiapkan pengajar.</p>)}
+    </section>
   );
 }
 
