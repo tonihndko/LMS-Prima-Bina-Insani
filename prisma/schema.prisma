@@ -113,6 +113,8 @@ model Assignment {
   courseId     String
   course       Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
   title        String
+  // Nama bab (bebas, mis. "Bab 1 · Pengantar"). Kosong = belum masuk bab.
+  chapter      String?
   instructions String
   // Tenggat opsional. Jawaban setelah tenggat tetap diterima dan ditandai terlambat.
   dueAt        DateTime?
@@ -145,6 +147,8 @@ model Material {
   courseId    String
   course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
   title       String
+  // Nama bab (bebas). Kosong = belum masuk bab.
+  chapter     String?
   description String
   createdAt   DateTime     @default(now())
   files       Attachment[]

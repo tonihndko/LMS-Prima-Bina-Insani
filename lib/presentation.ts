@@ -64,3 +64,15 @@ export function courseScenes(title: string) {
   const set = coverSets.find(([pattern]) => pattern.test(title))?.[1] ?? defaultCovers;
   return set.map(([id, alt]) => ({ src: "/kelas/unsplash-" + id + ".jpg", alt }));
 }
+
+export const NO_CHAPTER = "Tanpa bab";
+
+// Kelompokkan per bab. Urutan bab mengikuti item paling awal di bab itu; item tanpa bab di akhir.
+export function byChapter<T extends { chapter: string | null; createdAt: Date }>(items: T[]): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const item of [...items].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
+    const key = item.chapter || NO_CHAPTER;
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  return [...groups].sort(([a], [b]) => Number(a === NO_CHAPTER) - Number(b === NO_CHAPTER));
+}

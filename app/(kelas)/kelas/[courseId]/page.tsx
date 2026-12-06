@@ -24,7 +24,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       listAssignments(courseId, user.id),
       db.material.findMany({
         where: { courseId },
-        select: { id: true, title: true, createdAt: true, completions: { where: { studentId: user.id }, select: { studentId: true } } },
+        select: { id: true, title: true, chapter: true, createdAt: true, completions: { where: { studentId: user.id }, select: { studentId: true } } },
       }),
       db.user.findUniqueOrThrow({ where: { id: course.teacherId }, select: { name: true } }),
     ]);

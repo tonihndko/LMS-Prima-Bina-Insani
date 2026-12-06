@@ -14,6 +14,7 @@ type FormState = { error?: string };
 const materialSchema = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().max(4000),
+  chapter: z.string().trim().max(80).transform((value) => value || null),
 });
 
 function materialPath(courseId: string, materialId: string) {
@@ -32,8 +33,9 @@ export async function createMaterial(courseId: string, _state: FormState, form: 
   const fields = materialSchema.safeParse({
     title: form.get("title"),
     description: form.get("description"),
+    chapter: form.get("chapter") ?? "",
   });
-  if (!fields.success) return { error: "Isi judul materi dan gunakan deskripsi maksimal 4.000 karakter." };
+  if (!fields.success) return { error: "Isi judul materi, deskripsi maksimal 4.000 karakter, dan nama bab maksimal 80 karakter." };
   const { files, error } = readUploads(form);
   if (error) return { error };
   if (!files.length) return { error: "Lampirkan minimal satu berkas materi." };
@@ -58,8 +60,9 @@ export async function updateMaterial(courseId: string, materialId: string, _stat
   const fields = materialSchema.safeParse({
     title: form.get("title"),
     description: form.get("description"),
+    chapter: form.get("chapter") ?? "",
   });
-  if (!fields.success) return { error: "Isi judul materi dan gunakan deskripsi maksimal 4.000 karakter." };
+  if (!fields.success) return { error: "Isi judul materi, deskripsi maksimal 4.000 karakter, dan nama bab maksimal 80 karakter." };
   const { files, error } = readUploads(form);
   if (error) return { error };
 

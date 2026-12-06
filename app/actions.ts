@@ -57,6 +57,7 @@ export async function logout() {
 const assignmentSchema = z.object({
   title: z.string().trim().min(1).max(120),
   instructions: z.string().trim().min(1).max(4000),
+  chapter: z.string().trim().max(80).transform((value) => value || null),
   // Kosong berarti tanpa tenggat.
   dueAt: z.string().trim().transform((value, ctx) => {
     if (!value) return null;
@@ -73,6 +74,7 @@ function readAssignment(form: FormData) {
   return assignmentSchema.safeParse({
     title: form.get("title"),
     instructions: form.get("instructions"),
+    chapter: form.get("chapter") ?? "",
     dueAt: form.get("dueAt") ?? "",
   });
 }

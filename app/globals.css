@@ -561,3 +561,8 @@ tbody tr:hover { background: rgba(255, 255, 255, .55); }
   .sc-item form, .sc-item > .sc-state { margin-left: 56px; }
 }
 @media (prefers-reduced-motion: reduce) { .sc-week summary svg { transition: none; } }
+
+/* Daftar materi/latihan per bab */
+.chapter-group + .chapter-group { margin-top: 28px; }
+.chapter-group:first-of-type { margin-top: 24px; }
+.chapter-title { margin: 0 0 10px; font-size: 1.0625rem; letter-spacing: -.01em; }

@@ -1,18 +1,16 @@
 import Link from "next/link";
 import { ChevronDown, ClipboardCheck, FileText } from "lucide-react";
 import { setMaterialCompleted } from "@/app/material-actions";
-import { assignmentPath, coursePath, courseScenes, displayDate, isLate } from "@/lib/presentation";
+import { assignmentPath, byChapter, NO_CHAPTER, coursePath, courseScenes, displayDate, isLate } from "@/lib/presentation";
 
-type Assignment = { id: string; title: string; createdAt: Date; dueAt: Date | null; submissions: { score: number | null; submittedAt: Date }[] };
-type Material = { id: string; title: string; createdAt: Date; completions: unknown[] };
+type Assignment = { id: string; title: string; chapter: string | null; createdAt: Date; dueAt: Date | null; submissions: { score: number | null; submittedAt: Date }[] };
+type Material = { id: string; title: string; chapter: string | null; createdAt: Date; completions: unknown[] };
 type Item =
-  | { kind: "materi"; id: string; title: string; createdAt: Date; done: boolean }
-  | { kind: "latihan"; id: string; title: string; createdAt: Date; done: boolean; dueAt: Date | null; submission?: Assignment["submissions"][number] };
-
-const WEEK = 7 * 86_400_000;
+  | { kind: "materi"; id: string; title: string; chapter: string | null; createdAt: Date; done: boolean }
+  | { kind: "latihan"; id: string; title: string; chapter: string | null; createdAt: Date; done: boolean; dueAt: Date | null; submission?: Assignment["submissions"][number] };
 
 // Halaman kelas untuk peserta: header bergambar, tab Kursus/Nilai, isi kelas per pekan, dan indeks di samping.
-// Pekan dihitung dari tanggal materi/latihan dibuat, relatif ke item paling awal di kelas.
+// Isi dikelompokkan per bab (diisi pengajar di form materi/latihan); item tanpa bab di akhir.
 export function StudentCourse({ course, materials, assignments, tab }: {
   course: { id: string; title: string; description: string; teacher: { name: string } };
   materials: Material[];
@@ -20,15 +18,10 @@ export function StudentCourse({ course, materials, assignments, tab }: {
   tab: "kursus" | "nilai";
 }) {
   const items: Item[] = [
-    ...materials.map((m) => ({ kind: "materi" as const, id: m.id, title: m.title, createdAt: m.createdAt, done: m.completions.length > 0 })),
-    ...assignments.map((a) => ({ kind: "latihan" as const, id: a.id, title: a.title, createdAt: a.createdAt, dueAt: a.dueAt, submission: a.submissions[0], done: a.submissions.length > 0 })),
+    ...materials.map((m) => ({ kind: "materi" as const, id: m.id, title: m.title, chapter: m.chapter, createdAt: m.createdAt, done: m.completions.length > 0 })),
+    ...assignments.map((a) => ({ kind: "latihan" as const, id: a.id, title: a.title, chapter: a.chapter, createdAt: a.createdAt, dueAt: a.dueAt, submission: a.submissions[0], done: a.submissions.length > 0 })),
   ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || (a.kind === "materi" ? -1 : 1));
-  const start = items[0]?.createdAt.getTime() ?? 0;
-  const weeks = new Map<number, Item[]>();
-  for (const item of items) {
-    const week = Math.floor((item.createdAt.getTime() - start) / WEEK) + 1;
-    weeks.set(week, [...(weeks.get(week) ?? []), item]);
-  }
+  const chapters = byChapter(items);
   const done = items.filter((item) => item.done).length;
   const progress = items.length ? Math.round((done / items.length) * 100) : 0;
   const cover = courseScenes(course.title)[0];
@@ -38,9 +31,9 @@ export function StudentCourse({ course, materials, assignments, tab }: {
     <div className="sc-layout">
       <aside className="sc-index" aria-label="Indeks kelas">
         <p className="sc-index-title">Indeks kelas</p>
-        {[...weeks].map(([week, list]) => (
-          <div key={week} className="sc-index-week">
-            <a href={"#pekan-" + week}>Pekan {week}</a>
+        {chapters.map(([chapter, list], i) => (
+          <div key={chapter} className="sc-index-week">
+            <a href={"#bab-" + (i + 1)}>{chapter}</a>
             <ul>
               {list.map((item) => (
                 <li key={item.id}>
@@ -59,7 +52,7 @@ export function StudentCourse({ course, materials, assignments, tab }: {
           <div className="sc-hero-chips">
             <span>Prima Bina Insani</span>
             <span>{course.teacher.name}</span>
-            <span>{weeks.size} pekan</span>
+            <span>{chapters.filter(([chapter]) => chapter !== NO_CHAPTER).length} bab</span>
           </div>
           <h1>{course.title}</h1>
           <p>{course.description}</p>
@@ -75,10 +68,10 @@ export function StudentCourse({ course, materials, assignments, tab }: {
         </nav>
 
         {tab === "nilai" ? <Grades courseId={course.id} assignments={assignments} /> : (
-          items.length ? [...weeks].map(([week, list]) => (
-            <details key={week} id={"pekan-" + week} className="sc-week" open>
+          items.length ? chapters.map(([chapter, list], i) => (
+            <details key={chapter} id={"bab-" + (i + 1)} className="sc-week" open>
               <summary>
-                <h2>Pekan {week}</h2>
+                <h2>{chapter}</h2>
                 <span className="sc-week-count">{list.filter((item) => item.done).length}/{list.length} selesai</span>
                 <ChevronDown size={18} aria-hidden="true" />
               </summary>

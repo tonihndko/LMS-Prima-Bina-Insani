@@ -228,6 +228,17 @@ async function seedSimulation(raniId: string, password: string) {
   await db.assignment.createMany({ data: assignments, skipDuplicates: true });
   await db.material.createMany({ data: materials, skipDuplicates: true });
 
+  // Bab: materi ke-i dan latihan ke-i satu bab, dinamai dari judul materinya. Hanya mengisi yang masih kosong.
+  const demoChapters: Record<string, number> = { "data-kosong": 1, "distribusi-data": 2, "grafik-mingguan": 3 };
+  for (const course of courses) {
+    for (const [i, title] of course.materials.entries()) {
+      const chapter = `Bab ${i + 1} · ${title}`;
+      const demo = course.id === "dasar-analisis-data" ? Object.keys(demoChapters).filter((id) => demoChapters[id] === i + 1) : [];
+      await db.material.updateMany({ where: { id: `${course.id}-materi-${i + 1}`, chapter: null }, data: { chapter } });
+      await db.assignment.updateMany({ where: { id: { in: [`${course.id}-latihan-${i + 1}`, ...demo] }, chapter: null }, data: { chapter } });
+    }
+  }
+
   // Tiap peserta punya kemampuan tetap; kelas acak 1–2 per orang, kelas lama mendapat 12 peserta pertama.
   const tiers = [
     { upTo: 0.5, score: [80, 98], submit: 0.95, complete: 0.9, late: 0.1 },
