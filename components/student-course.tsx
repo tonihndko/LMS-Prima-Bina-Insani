@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ChevronDown, ClipboardCheck, FileText } from "lucide-react";
 import { setMaterialCompleted } from "@/app/material-actions";
-import { assignmentPath, byChapter, NO_CHAPTER, coursePath, courseScenes, displayDate, isLate } from "@/lib/presentation";
+import { assignmentPath, byChapter, NO_CHAPTER, coursePath, displayDate, isLate } from "@/lib/presentation";
+import { CourseHero } from "@/components/course-hero";
 
 type Assignment = { id: string; title: string; chapter: string | null; createdAt: Date; dueAt: Date | null; submissions: { score: number | null; submittedAt: Date }[] };
 type Material = { id: string; title: string; chapter: string | null; createdAt: Date; completions: unknown[] };
@@ -24,7 +25,6 @@ export function StudentCourse({ course, materials, assignments, tab }: {
   const chapters = byChapter(items);
   const done = items.filter((item) => item.done).length;
   const progress = items.length ? Math.round((done / items.length) * 100) : 0;
-  const cover = courseScenes(course.title)[0];
   const base = coursePath(course.id);
 
   return (
@@ -48,19 +48,13 @@ export function StudentCourse({ course, materials, assignments, tab }: {
       </aside>
 
       <div className="sc-main">
-        <header className="sc-hero" style={{ backgroundImage: `url(${cover.src})` }}>
-          <div className="sc-hero-chips">
-            <span>Prima Bina Insani</span>
-            <span>{course.teacher.name}</span>
-            <span>{chapters.filter(([chapter]) => chapter !== NO_CHAPTER).length} bab</span>
-          </div>
-          <h1>{course.title}</h1>
-          <p>{course.description}</p>
+        <CourseHero title={course.title} description={course.description}
+          chips={["Prima Bina Insani", course.teacher.name, chapters.filter(([chapter]) => chapter !== NO_CHAPTER).length + " bab"]}>
           <div className="sc-progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Progres kelas">
             <span style={{ width: progress + "%" }} />
           </div>
           <p className="sc-progress-label">Progres {progress}% · {done} dari {items.length} materi dan latihan</p>
-        </header>
+        </CourseHero>
 
         <nav className="sc-tabs" aria-label="Navigasi kelas">
           <Link data-magnetic href={base} aria-current={tab === "kursus" ? "page" : undefined}>Kursus</Link>

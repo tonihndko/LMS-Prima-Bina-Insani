@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CourseHero } from "@/components/course-hero";
 import { notFound } from "next/navigation";
 import { enrollStudent, removeStudent } from "@/app/admin-actions";
 import { ActionForm } from "@/components/action-form";
@@ -60,11 +61,8 @@ export default async function AdminCoursePage({
         { href: "/admin/kelas/" + courseId, label: course.title },
       ]} />
       <Flash ok={ok} />
-      <header className="page-heading">
-        <p className="eyebrow accent">Administrasi kelas</p>
-        <h1>{course.title}</h1>
-        <p className="muted">Pengajar saat ini: {course.teacher.name}{!course.teacher.active && " (nonaktif)"}</p>
-      </header>
+      <CourseHero title={course.title} description={course.description}
+        chips={["Administrasi kelas", "Pengajar: " + course.teacher.name + (course.teacher.active ? "" : " (nonaktif)")]} />
       <div className="review-layout">
         <section className="panel form-panel">
           <h2>Pengaturan kelas</h2>

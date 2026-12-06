@@ -15,7 +15,7 @@ export default async function ClassroomLayout({ children }: { children: ReactNod
   return (
     <div className="app-shell">
       <div className="cb-mesh" aria-hidden="true"><i /><i /><i /></div>
-      {user.role === "STUDENT" && <div className="cb-grid" aria-hidden="true" />}
+      <div className="cb-grid" aria-hidden="true" />
       <header className="cb-topbar">
         <Brand href={home} />
         <div className="cb-topbar-tabs"><PortalNav isAdmin={isAdmin} isTeacher={isTeacher} /></div>
@@ -25,8 +25,7 @@ export default async function ClassroomLayout({ children }: { children: ReactNod
       </header>
       <main id="konten" className="workspace">
         <div className="container">
-          {/* Kursor magnetik dan latar grid hanya untuk peserta. */}
-          {user.role === "STUDENT" ? <MagneticCursor magneticFactor={0.4} cursorSize={28} contrastBoost={1} cursorColor="#93c5fd" blendMode="multiply">{children}</MagneticCursor> : children}
+          <MagneticCursor magneticFactor={0.4} cursorSize={28} contrastBoost={1} cursorColor="#93c5fd" blendMode="multiply" extraSelector=".button">{children}</MagneticCursor>
         </div>
       </main>
     </div>

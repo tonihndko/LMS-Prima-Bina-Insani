@@ -16,6 +16,8 @@ interface MagneticCursorProps {
   lerpAmount?: number;
   hoverPadding?: number;
   hoverAttribute?: string;
+  /** Selektor CSS tambahan untuk elemen magnetik, mis. ".button". */
+  extraSelector?: string;
   cursorSize?: number;
   cursorColor?: string;
   blendMode?: "difference" | "exclusion" | "normal" | "screen" | "overlay" | "multiply";
@@ -48,6 +50,7 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
   magneticFactor = 0.2,
   hoverPadding = 12,
   hoverAttribute = "data-magnetic",
+  extraSelector = "",
   cursorSize = 24,
   cursorColor = "white",
   blendMode = "exclusion",
@@ -160,7 +163,7 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
 
     const cleanupFunctions: (() => void)[] = [];
 
-    const magneticElements = gsap.utils.toArray<HTMLElement>(`[${hoverAttribute}]`);
+    const magneticElements = gsap.utils.toArray<HTMLElement>(`[${hoverAttribute}]` + (extraSelector ? ", " + extraSelector : ""));
     magneticElements.forEach((el) => {
       // data-magnetic-strength menimpa magneticFactor untuk elemen besar (mis. kartu): tarikan kecil, tanpa pantulan elastis.
       const strength = el.dataset.magneticStrength ? Number(el.dataset.magneticStrength) : null;
@@ -258,7 +261,7 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
       if (cursorStateRef.current) cursorStateRef.current.hover.isHovered = false;
       gsap.set(cursorEl, { width: configRef.current.cursorSize, height: configRef.current.cursorSize, backgroundColor: cursorColor });
     };
-  }, [disableOnTouch, isTouchDevice, mounted, hoverPadding, hoverAttribute, cursorColor, shape, pathname]);
+  }, [disableOnTouch, isTouchDevice, mounted, hoverPadding, hoverAttribute, extraSelector, cursorColor, shape, pathname]);
 
   if (disableOnTouch && isTouchDevice) return <>{children}</>;
 

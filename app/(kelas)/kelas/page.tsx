@@ -85,7 +85,7 @@ async function TeacherHome({ user }: { user: Viewer }) {
       where: { teacherId: user.id },
       orderBy: { title: "asc" },
       select: {
-        id: true, title: true,
+        id: true, title: true, description: true,
         _count: { select: { assignments: true, materials: true, enrollments: true } },
       },
     }),
@@ -142,20 +142,25 @@ async function TeacherHome({ user }: { user: Viewer }) {
       <section className="section" aria-labelledby="kelas-diajar">
         <div className="section-heading"><h2 id="kelas-diajar">Kelas yang diajar</h2></div>
         {courses.length ? (
-          <div className="class-grid">
+          <div className="morph-grid">
             {courses.map((course) => (
-              <Link key={course.id} className="class-card" href={coursePath(course.id)}>
-                <h2>{course.title}</h2>
-                <div className="class-card-stats">
-                  <span><strong>{course._count.enrollments}</strong> peserta</span>
-                  <span><strong>{course._count.assignments}</strong> latihan</span>
-                  <span><strong>{course._count.materials}</strong> materi</span>
-                </div>
-                <div className="class-card-stats">
-                  <span><strong>{waitingIn(course.id)}</strong> menunggu dinilai</span>
-                  <span><strong>{undecidedIn(course.id, course._count.enrollments)}</strong> belum diputuskan</span>
-                </div>
-              </Link>
+              <ReadingMorphCard
+                key={course.id}
+                title={course.title}
+                author={course._count.enrollments + " peserta · " + course._count.materials + " materi"}
+                synopsis={course.description}
+                stats={[
+                  { value: String(course._count.enrollments), label: "Peserta" },
+                  { value: String(waitingIn(course.id)), label: "Dinilai" },
+                  { value: String(undecidedIn(course.id, course._count.enrollments)), label: "Putuskan" },
+                  { value: String(course._count.assignments), label: "Latihan", restOnly: true },
+                ]}
+                scenes={courseScenes(course.title)}
+                resumeLabel="Buka kelas"
+                href={coursePath(course.id)}
+                width="100%"
+                height="440px"
+              />
             ))}
           </div>
         ) : (
