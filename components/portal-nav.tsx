@@ -42,7 +42,7 @@ export function DockNav({ isAdmin, isTeacher = false }: { isAdmin: boolean; isTe
   return (
     <>
       {items.map(({ href, label, icon: Icon, current }) => (
-        <Link key={href} href={href} aria-label={label} aria-current={current ? "page" : undefined} className="cb-dock-btn cb-dock-nav">
+        <Link key={href} href={href} aria-label={label} aria-current={current ? "page" : undefined} className="cb-dock-btn cb-dock-nav" data-magnetic>
           <Icon size={18} aria-hidden="true" />
           <span className="cb-tipr">{label}</span>
         </Link>

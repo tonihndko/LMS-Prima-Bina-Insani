@@ -70,8 +70,8 @@ export function StudentCourse({ course, materials, assignments, tab }: {
         </header>
 
         <nav className="sc-tabs" aria-label="Navigasi kelas">
-          <Link href={base} aria-current={tab === "kursus" ? "page" : undefined}>Kursus</Link>
-          <Link href={base + "?tab=nilai"} aria-current={tab === "nilai" ? "page" : undefined}>Nilai</Link>
+          <Link data-magnetic href={base} aria-current={tab === "kursus" ? "page" : undefined}>Kursus</Link>
+          <Link data-magnetic href={base + "?tab=nilai"} aria-current={tab === "nilai" ? "page" : undefined}>Nilai</Link>
         </nav>
 
         {tab === "nilai" ? <Grades courseId={course.id} assignments={assignments} /> : (
@@ -91,7 +91,7 @@ export function StudentCourse({ course, materials, assignments, tab }: {
                       <Link href={base + "/materi/" + item.id}>{item.title}</Link>
                     </div>
                     <form action={setMaterialCompleted.bind(null, course.id, item.id, !item.done, "course")}>
-                      <button type="submit" className={"sc-state" + (item.done ? " is-done" : "")} aria-pressed={item.done}>
+                      <button data-magnetic type="submit" className={"sc-state" + (item.done ? " is-done" : "")} aria-pressed={item.done}>
                         {item.done ? "Selesai" : "Tandai selesai"}
                       </button>
                     </form>
@@ -103,7 +103,7 @@ export function StudentCourse({ course, materials, assignments, tab }: {
                       <span className="sc-type">Latihan{item.dueAt && " · tenggat " + displayDate(item.dueAt)}</span>
                       <Link href={assignmentPath(course.id, item.id)}>{item.title}</Link>
                     </div>
-                    <Link className={"sc-state" + (item.done ? " is-done" : "")} href={assignmentPath(course.id, item.id)}>
+                    <Link data-magnetic className={"sc-state" + (item.done ? " is-done" : "")} href={assignmentPath(course.id, item.id)}>
                       {!item.submission ? "Kerjakan"
                         : item.submission.score !== null ? "Nilai " + item.submission.score
                         : isLate(item.submission.submittedAt, item.dueAt) ? "Terkirim, terlambat" : "Terkirim"}
