@@ -143,7 +143,177 @@ async function seed() {
     update: {},
   });
 
+  await seedSimulation(teacher.id, password);
   console.log("Data demo siap. Gunakan akun admin, pengajar, atau peserta di halaman masuk.");
+}
+
+// Peserta simulasi agar dasbor, grafik, dan rekap kelulusan terlihat berisi.
+// Semua nama fiktif. Acak dengan seed tetap, jadi isi sama di setiap mesin; seed ulang hanya menambah yang belum ada.
+async function seedSimulation(raniId: string, password: string) {
+  let state = 20261206;
+  const rand = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const between = (min: number, max: number) => Math.round(min + rand() * (max - min));
+  const pick = <T,>(items: T[]) => items[Math.floor(rand() * items.length)];
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+
+  const hendra = await db.user.upsert({
+    where: { email: "pengajar2@primecaps.test" },
+    create: { email: "pengajar2@primecaps.test", name: "Hendra Wijaya", role: "TEACHER" },
+    update: {},
+  });
+  await db.account.upsert({
+    where: { providerId_accountId: { providerId: "credential", accountId: hendra.id } },
+    create: { providerId: "credential", accountId: hendra.id, userId: hendra.id, password },
+    update: {},
+  });
+
+  const courses = [
+    { id: "dasar-analisis-data", teacherId: raniId, assignments: ["Merangkum data penjualan bulanan", "Membuat tabel pivot sederhana"],
+      materials: ["Pengantar analisis data", "Ukuran pemusatan data", "Membaca grafik batang dan garis"] },
+    { id: "sim-administrasi-perkantoran", title: "Administrasi Perkantoran", teacherId: raniId,
+      description: "Surat-menyurat, pengarsipan, dan pengelolaan dokumen kantor.",
+      assignments: ["Menyusun surat undangan rapat", "Membuat sistem arsip abjad", "Notulen rapat mingguan", "Agenda surat masuk dan keluar"],
+      materials: ["Jenis surat dinas", "Tata cara pengarsipan", "Etika komunikasi kantor", "Mengelola agenda pimpinan"] },
+    { id: "sim-akuntansi-komputer", title: "Akuntansi Komputer", teacherId: raniId,
+      description: "Pencatatan transaksi dan laporan keuangan dengan aplikasi akuntansi.",
+      assignments: ["Jurnal umum transaksi toko", "Buku besar dan neraca saldo", "Laporan laba rugi", "Rekonsiliasi kas kecil"],
+      materials: ["Persamaan dasar akuntansi", "Jurnal dan buku besar", "Laporan keuangan sederhana", "Pengenalan aplikasi akuntansi"] },
+    { id: "sim-desain-grafis", title: "Desain Grafis", teacherId: hendra.id,
+      description: "Dasar komposisi, tipografi, dan pembuatan materi promosi.",
+      assignments: ["Logo usaha kecil", "Poster acara kampus", "Konten media sosial tiga slide", "Kartu nama dua sisi"],
+      materials: ["Prinsip komposisi", "Tipografi dasar", "Teori warna", "Menyiapkan berkas cetak"] },
+    { id: "sim-digital-marketing", title: "Digital Marketing", teacherId: hendra.id,
+      description: "Strategi pemasaran digital, konten, dan membaca metrik kampanye.",
+      assignments: ["Profil target pelanggan", "Kalender konten satu bulan", "Analisis metrik kampanye", "Rencana iklan berbayar"],
+      materials: ["Corong pemasaran", "Menulis konten yang menjual", "Metrik media sosial", "Dasar iklan berbayar"] },
+    { id: "sim-teknik-komputer-jaringan", title: "Teknik Komputer dan Jaringan", teacherId: hendra.id,
+      description: "Perakitan komputer, instalasi sistem operasi, dan jaringan lokal.",
+      assignments: ["Daftar komponen rakitan PC", "Instalasi sistem operasi", "Pengalamatan IP kelas C", "Topologi jaringan kantor kecil"],
+      materials: ["Komponen komputer", "Instalasi sistem operasi", "Dasar jaringan komputer", "Perangkat jaringan"] },
+  ];
+
+  const firstNames = ["Adi", "Ayu", "Bagus", "Citra", "Dewi", "Dimas", "Eka", "Fajar", "Fitri", "Gilang", "Hana", "Indah", "Intan", "Joko", "Kartika", "Lestari", "Maya", "Nanda", "Nur", "Oki", "Putri", "Rizky", "Sari", "Siti", "Taufik", "Tri", "Wahyu", "Wulan", "Yoga", "Yuni"];
+  const lastNames = ["Anggraini", "Hidayat", "Kurniawan", "Lubis", "Maharani", "Nugroho", "Permata", "Rahmawati", "Santoso", "Setiawan", "Siregar", "Utami", "Wibowo", "Yulianti"];
+  const students = Array.from({ length: 72 }, (_, i) => {
+    const name = firstNames[i % firstNames.length] + " " + lastNames[(i * 5 + Math.floor(i / firstNames.length)) % lastNames.length];
+    return { email: `sim${String(i + 1).padStart(2, "0")}@peserta.primecaps.test`, name };
+  });
+  await db.user.createMany({ data: students, skipDuplicates: true });
+  const users = await db.user.findMany({ where: { email: { in: students.map(({ email }) => email) } }, orderBy: { email: "asc" } });
+
+  for (const course of courses) {
+    if (course.title) {
+      await db.course.upsert({
+        where: { id: course.id },
+        create: { id: course.id, title: course.title, description: course.description!, teacherId: course.teacherId },
+        update: {},
+      });
+    }
+  }
+
+  const assignments = courses.flatMap((course) => course.assignments.map((title, i) => ({
+    id: `${course.id}-latihan-${i + 1}`, courseId: course.id, title,
+    instructions: `Kerjakan latihan "${title}" sesuai materi pekan ini, lalu kirim jawaban beserta penjelasan singkat.`,
+    createdAt: daysAgo(40 - i * 9), dueAt: daysAgo(33 - i * 9),
+  })));
+  const materials = courses.flatMap((course) => course.materials.map((title, i) => ({
+    id: `${course.id}-materi-${i + 1}`, courseId: course.id, title,
+    description: `Ringkasan dan contoh untuk topik ${title.toLowerCase()}.`, createdAt: daysAgo(42 - i * 9),
+  })));
+  await db.assignment.createMany({ data: assignments, skipDuplicates: true });
+  await db.material.createMany({ data: materials, skipDuplicates: true });
+
+  // Tiap peserta punya kemampuan tetap; kelas acak 1–2 per orang, kelas lama mendapat 12 peserta pertama.
+  const tiers = [
+    { upTo: 0.5, score: [80, 98], submit: 0.95, complete: 0.9, late: 0.1 },
+    { upTo: 0.8, score: [65, 85], submit: 0.75, complete: 0.65, late: 0.25 },
+    { upTo: 1, score: [40, 70], submit: 0.45, complete: 0.35, late: 0.45 },
+  ];
+  const enrollments: { courseId: string; studentId: string }[] = [];
+  const submissions: { assignmentId: string; studentId: string; answer: string; submittedAt: Date; score: number | null; feedback: string | null }[] = [];
+  const completions: { materialId: string; studentId: string; completedAt: Date }[] = [];
+  const predictions: { id: string; courseId: string; studentId: string; requestedById: string; label: "LULUS" | "DIPERTIMBANGKAN" | "TIDAK_LULUS"; score: number; modelVersion: string; features: object; createdAt: Date }[] = [];
+  const evaluations: { id: string; courseId: string; studentId: string; teacherId: string; status: "LULUS" | "DIPERTIMBANGKAN" | "TIDAK_LULUS"; reason: string; predictionId: string; createdAt: Date }[] = [];
+  const followUps: { id: string; courseId: string; studentId: string; teacherId: string; note: string; status: "OPEN" | "DONE"; createdAt: Date }[] = [];
+  const labels = ["LULUS", "DIPERTIMBANGKAN", "TIDAK_LULUS"] as const;
+  const reasons = {
+    LULUS: ["Nilai stabil dan latihan lengkap.", "Konsisten mengumpulkan tepat waktu dengan nilai baik.", "Materi tuntas dan hasil latihan memuaskan."],
+    DIPERTIMBANGKAN: ["Nilai cukup, tetapi beberapa latihan terlambat.", "Masih ada latihan yang belum dikumpulkan. Ditinjau ulang setelah remedial.", "Materi belum tuntas, perlu konfirmasi kehadiran."],
+    TIDAK_LULUS: ["Sebagian besar latihan belum dikumpulkan.", "Nilai di bawah batas minimal dan tidak hadir remedial.", "Tidak aktif sejak pekan ketiga."],
+  };
+
+  users.forEach((user, i) => {
+    const roll = rand();
+    const tier = tiers.find(({ upTo }) => roll < upTo) ?? tiers[2];
+    const own = i < 12 ? [courses[0]] : [];
+    const others = courses.slice(1);
+    own.push(others[i % others.length]);
+    if (rand() < 0.35) own.push(others[(i + 2) % others.length]);
+    for (const course of own) {
+      enrollments.push({ courseId: course.id, studentId: user.id });
+      const courseAssignments = assignments.filter(({ courseId }) => courseId === course.id);
+      const courseMaterials = materials.filter(({ courseId }) => courseId === course.id);
+      const scores: number[] = [];
+      let sent = 0;
+      for (const assignment of courseAssignments) {
+        if (rand() > tier.submit) continue;
+        sent++;
+        const late = rand() < tier.late;
+        const due = assignment.dueAt.getTime();
+        // Batasi ke "sekarang" agar tidak ada jawaban di masa depan.
+        const submittedAt = new Date(Math.min(Date.now() - 3_600_000, due + (late ? between(1, 4) : -between(0, 5)) * 86_400_000 + between(1, 20) * 3_600_000));
+        const graded = Date.now() - submittedAt.getTime() > 3 * 86_400_000 || rand() < 0.3;
+        const score = graded ? between(tier.score[0], tier.score[1]) : null;
+        if (score !== null) scores.push(score);
+        submissions.push({
+          assignmentId: assignment.id, studentId: user.id, submittedAt, score,
+          answer: `Jawaban ${user.name} untuk "${assignment.title}".`,
+          feedback: score === null ? null : score >= 80 ? "Bagus, pertahankan." : score >= 65 ? "Cukup. Perbaiki bagian analisis." : "Belum sesuai instruksi. Silakan pelajari ulang materinya.",
+        });
+      }
+      let done = 0;
+      for (const material of courseMaterials) {
+        if (rand() > tier.complete) continue;
+        done++;
+        completions.push({ materialId: material.id, studentId: user.id, completedAt: new Date(material.createdAt.getTime() + between(1, 6) * 86_400_000) });
+      }
+      // Fitur dan label mengikuti mockPredict di lib/prediction-client.ts (file itu server-only, jadi aturannya disalin).
+      const features = {
+        average_score: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null,
+        submission_rate: Math.round((sent / courseAssignments.length) * 100) / 100,
+        material_completion_rate: Math.round((done / courseMaterials.length) * 100) / 100,
+      };
+      const parts: [number | null, number][] = [[features.average_score === null ? null : features.average_score / 100, 0.5], [features.submission_rate, 0.3], [features.material_completion_rate, 0.2]];
+      const known = parts.filter((part): part is [number, number] => part[0] !== null);
+      const score = Math.round((known.reduce((s, [v, w]) => s + v * w, 0) / known.reduce((s, [, w]) => s + w, 0)) * 100) / 100;
+      const label = score >= 0.75 ? "LULUS" : score >= 0.5 ? "DIPERTIMBANGKAN" : "TIDAK_LULUS";
+      const predictionId = `sim-pred-${course.id}-${user.id}`;
+      predictions.push({ id: predictionId, courseId: course.id, studentId: user.id, requestedById: course.teacherId, label, score, modelVersion: "tiruan-aturan-v0", features, createdAt: daysAgo(between(2, 6)) });
+      // Dua pertiga sudah diputuskan pengajar; sekitar 1 dari 6 keputusan berbeda dari prediksi.
+      if (rand() < 0.67) {
+        const status = rand() < 0.83 ? label : pick(labels.filter((x) => x !== label));
+        evaluations.push({ id: `sim-eval-${course.id}-${user.id}`, courseId: course.id, studentId: user.id, teacherId: course.teacherId, status, reason: pick(reasons[status]), predictionId, createdAt: daysAgo(between(0, 1)) });
+      }
+      if (label !== "LULUS" && rand() < 0.5) {
+        followUps.push({ id: `sim-fu-${course.id}-${user.id}`, courseId: course.id, studentId: user.id, teacherId: course.teacherId,
+          note: pick(["Hubungi peserta untuk jadwal remedial.", "Ingatkan latihan yang belum dikumpulkan.", "Minta peserta menyelesaikan materi tertinggal."]),
+          status: rand() < 0.4 ? "DONE" : "OPEN", createdAt: daysAgo(between(1, 5)) });
+      }
+    }
+  });
+
+  await db.enrollment.createMany({ data: enrollments, skipDuplicates: true });
+  await db.submission.createMany({ data: submissions, skipDuplicates: true });
+  await db.materialCompletion.createMany({ data: completions, skipDuplicates: true });
+  await db.prediction.createMany({ data: predictions, skipDuplicates: true });
+  await db.evaluation.createMany({ data: evaluations, skipDuplicates: true });
+  await db.followUp.createMany({ data: followUps, skipDuplicates: true });
+  console.log(`Simulasi: ${users.length} peserta, ${enrollments.length} penempatan, ${submissions.length} jawaban, ${predictions.length} prediksi.`);
 }
 
 seed().catch((error) => {
