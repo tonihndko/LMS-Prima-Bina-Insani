@@ -237,10 +237,9 @@ model Attachment {
   @@index([assignmentId])
 }
 
-// Status kelulusan tiga kelas sesuai project plan ASAH.
+// Status kelulusan dua kelas (Dipertimbangkan dihapus atas permintaan tim AE, 2026-12-07).
 enum PassStatus {
   LULUS
-  DIPERTIMBANGKAN
   TIDAK_LULUS
 }
 

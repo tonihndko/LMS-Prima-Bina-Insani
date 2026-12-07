@@ -15,7 +15,7 @@ afterAll(() => db.$disconnect());
 describe("prediksi tidak menimpa keputusan pengajar", () => {
   it("keputusan Lulus tetap Lulus setelah prediksi baru Tidak Lulus", async () => {
     const { sari, budi, classA } = seed;
-    const first = await createPrediction(db, sari, classA.id, budi.id, fixed("DIPERTIMBANGKAN"));
+    const first = await createPrediction(db, sari, classA.id, budi.id, fixed("LULUS"));
     await confirmEvaluation(db, sari, classA.id, budi.id, { status: "LULUS", reason: "Tugas akhir sangat baik", predictionId: first.id });
 
     await createPrediction(db, sari, classA.id, budi.id, fixed("TIDAK_LULUS"));
@@ -30,11 +30,11 @@ describe("prediksi tidak menimpa keputusan pengajar", () => {
 
   it("mengubah keputusan menambah riwayat, keputusan lama tetap tersimpan", async () => {
     const { sari, budi, classA } = seed;
-    await confirmEvaluation(db, sari, classA.id, budi.id, { status: "DIPERTIMBANGKAN", reason: "Menunggu tugas akhir" });
+    await confirmEvaluation(db, sari, classA.id, budi.id, { status: "TIDAK_LULUS", reason: "Menunggu tugas akhir" });
     await confirmEvaluation(db, sari, classA.id, budi.id, { status: "LULUS", reason: "Tugas akhir diterima" });
 
     const history = await db.evaluation.findMany({ where: { studentId: budi.id }, orderBy: { createdAt: "asc" } });
-    expect(history.map(({ status }) => status)).toEqual(["DIPERTIMBANGKAN", "LULUS"]);
+    expect(history.map(({ status }) => status)).toEqual(["TIDAK_LULUS", "LULUS"]);
     expect((await latestReviewByStudent(db, classA.id)).evaluation.get(budi.id)).toBe("LULUS");
   });
 });
@@ -95,7 +95,7 @@ describe("prediksi", () => {
 
     const features = await collectFeatures(db, classA.id, budi.id);
     expect(features).toEqual({ average_score: 80, submission_rate: 0.5, material_completion_rate: 0.5 });
-    const prediction = await createPrediction(db, sari, classA.id, budi.id, fixed("DIPERTIMBANGKAN"));
+    const prediction = await createPrediction(db, sari, classA.id, budi.id, fixed("LULUS"));
     expect(prediction.features).toEqual(features);
   });
 });

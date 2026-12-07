@@ -96,18 +96,17 @@ export function ActivityBars({ counts, days }: { counts: number[]; days: Date[] 
   );
 }
 
-type PassKey = "LULUS" | "DIPERTIMBANGKAN" | "TIDAK_LULUS";
+type PassKey = "LULUS" | "TIDAK_LULUS";
 export type PassCounts = Record<PassKey | "BELUM", number>;
 
 const passParts: { key: keyof PassCounts; label: string; tone: string }[] = [
   { key: "LULUS", label: "Lulus", tone: "done" },
-  { key: "DIPERTIMBANGKAN", label: "Dipertimbangkan", tone: "waiting" },
   { key: "TIDAK_LULUS", label: "Tidak Lulus", tone: "late" },
   { key: "BELUM", label: "Belum diputuskan", tone: "new" },
 ];
 
 export function countPass(statuses: (PassKey | undefined | null)[]): PassCounts {
-  const counts: PassCounts = { LULUS: 0, DIPERTIMBANGKAN: 0, TIDAK_LULUS: 0, BELUM: 0 };
+  const counts: PassCounts = { LULUS: 0, TIDAK_LULUS: 0, BELUM: 0 };
   for (const status of statuses) counts[status ?? "BELUM"] += 1;
   return counts;
 }
@@ -134,7 +133,7 @@ export function PassStackBar({ counts, label }: { counts: PassCounts; label: str
 
 // Perbandingan prediksi terbaru dengan keputusan terbaru, hanya untuk peserta yang memiliki keduanya.
 export function AgreementTable({ pairs }: { pairs: { prediction: PassKey; decision: PassKey }[] }) {
-  const keys = passParts.slice(0, 3);
+  const keys = passParts.slice(0, 2);
   const agree = pairs.filter(({ prediction, decision }) => prediction === decision).length;
   if (!pairs.length) return <p className="muted">Belum ada peserta yang memiliki prediksi sekaligus keputusan pengajar.</p>;
   return (

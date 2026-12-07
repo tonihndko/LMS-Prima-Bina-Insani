@@ -461,11 +461,16 @@ tbody tr:hover { background: rgba(255, 255, 255, .55); }
 .chart-panel { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 32px; }
 .cb-gauge { position: relative; width: 100%; max-width: 290px; margin: 0 auto; }
 .cb-gauge svg { display: block; width: 100%; height: auto; overflow: visible; }
-.cb-gauge-tick { stroke: var(--primary); stroke-width: 2; stroke-linecap: round; transition: opacity .25s; }
+.cb-gauge { --gauge: var(--primary); --gauge-glow: rgba(37, 87, 214, .35); }
+.cb-gauge.gauge-red { --gauge: #dc2626; --gauge-glow: rgba(220, 38, 38, .35); }
+.cb-gauge.gauge-yellow { --gauge: #f59e0b; --gauge-glow: rgba(245, 158, 11, .4); }
+.cb-gauge.gauge-green { --gauge: #10b981; --gauge-glow: rgba(16, 185, 129, .35); }
+.cb-gauge.gauge-blue { --gauge: var(--primary); --gauge-glow: rgba(37, 87, 214, .35); }
+.cb-gauge-tick { stroke: var(--gauge); stroke-width: 2; stroke-linecap: round; transition: opacity .25s; }
 .cb-gauge-track { fill: none; stroke: var(--cb-well); stroke-width: 16; stroke-linecap: round; }
-.cb-gauge-value { fill: none; stroke: var(--primary); stroke-width: 16; stroke-linecap: round; }
-.cb-gauge-knob { fill: var(--paper); stroke: var(--primary); stroke-width: 3; }
-.cb-gauge-dot { fill: var(--primary); }
+.cb-gauge-value { fill: none; stroke: var(--gauge); stroke-width: 16; stroke-linecap: round; }
+.cb-gauge-knob { fill: var(--paper); stroke: var(--gauge); stroke-width: 3; }
+.cb-gauge-dot { fill: var(--gauge); }
 .cb-gauge figcaption { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 2px; }
 .cb-gauge figcaption strong { font-size: 2.125rem; font-weight: 600; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
 .cb-gauge figcaption span { color: var(--muted); font-size: .75rem; }
@@ -632,7 +637,8 @@ thead { background: rgba(238, 242, 248, .7); }
 /* Kartu grafik: jalur cekung, isi mengilap, batang dengan bayangan */
 .pass-bar, .sc-progress, .progress-track { box-shadow: var(--sunken-shadow); }
 .pass-bar .seg, .progress-track span { box-shadow: inset 0 1px 1px rgba(255, 255, 255, .45), inset 0 -2px 3px rgba(0, 0, 0, .14); }
-.activity-bar, .bars-value.is-top, .cb-gauge-value { filter: drop-shadow(0 4px 6px rgba(37, 87, 214, .35)); }
+.activity-bar, .bars-value.is-top { filter: drop-shadow(0 4px 6px rgba(37, 87, 214, .35)); }
+.cb-gauge-value { filter: drop-shadow(0 4px 6px var(--gauge-glow)); }
 .cb-gauge-knob { filter: drop-shadow(0 3px 5px rgba(15, 23, 42, .25)); }
 .cell-agree, .cell-differ { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 3px rgba(15, 23, 42, .06); }
 

@@ -101,6 +101,11 @@ const TICK_LINES = Array.from({ length: TICKS }, (_, i) => {
   return { x1: f(120 + r1 * Math.cos(a)), y1: f(125 - r1 * Math.sin(a)), x2: f(120 + r2 * Math.cos(a)), y2: f(125 - r2 * Math.sin(a)) };
 });
 
+// Warna progres: <50% merah, 50–69% kuning, 70–89% hijau, ≥90% biru.
+export function gaugeTone(pct: number) {
+  return pct >= 90 ? "blue" : pct >= 70 ? "green" : pct >= 50 ? "yellow" : "red";
+}
+
 /** Satu nilai yang di-tween menggerakkan busur, kenop, garis skala, dan angka. */
 export function Gauge({ value, total, label, caption }: { value: number; total: number; label: string; caption?: ReactNode }) {
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
@@ -121,7 +126,7 @@ export function Gauge({ value, total, label, caption }: { value: number; total: 
     setLit((p) => (p === n ? p : n));
   });
   return (
-    <figure className="cb-gauge">
+    <figure className={"cb-gauge gauge-" + gaugeTone(pct)}>
       <svg viewBox="0 0 240 136" role="img" aria-label={`${label}: ${value} dari ${total} (${pct}%)`}>
         {TICK_LINES.map((tk, i) => (
           <line key={i} {...tk} className="cb-gauge-tick" style={{ opacity: i <= lit ? 0.85 : 0.16 }} />

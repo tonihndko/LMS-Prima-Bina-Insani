@@ -38,7 +38,7 @@ export async function requestPrediction(courseId: string, studentId: string, _st
 }
 
 const evaluationSchema = z.object({
-  status: z.enum(["LULUS", "DIPERTIMBANGKAN", "TIDAK_LULUS"]),
+  status: z.enum(["LULUS", "TIDAK_LULUS"]),
   reason: z.string().trim().min(1).max(2000),
   predictionId: z.string().max(64).optional(),
 });

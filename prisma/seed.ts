@@ -132,7 +132,7 @@ async function seed() {
   const day = (date: string) => new Date(date + "T09:00:00+07:00");
   const predictions = [
     {
-      id: "demo-pred-alya-1", studentId: student.id, label: "DIPERTIMBANGKAN" as const, score: 0.66,
+      id: "demo-pred-alya-1", studentId: student.id, label: "TIDAK_LULUS" as const, score: 0.55,
       features: { average_score: 86, submission_rate: 0.33, material_completion_rate: null }, createdAt: day("2026-11-20"),
     },
     {
@@ -157,7 +157,7 @@ async function seed() {
     where: { id: "demo-eval-alya-1" },
     create: {
       id: "demo-eval-alya-1", courseId: course.id, studentId: student.id, teacherId: teacher.id,
-      status: "DIPERTIMBANGKAN", predictionId: "demo-pred-alya-2", createdAt: day("2026-11-27"),
+      status: "TIDAK_LULUS", predictionId: "demo-pred-alya-2", createdAt: day("2026-11-27"),
       reason: "Nilai bagus, tetapi latihan \"Menafsirkan grafik mingguan\" belum dikumpulkan. Ditinjau ulang setelah tenggat.",
     },
     update: {},
@@ -268,13 +268,12 @@ async function seedSimulation(raniId: string, password: string) {
   const enrollments: { courseId: string; studentId: string }[] = [];
   const submissions: { assignmentId: string; studentId: string; answer: string; submittedAt: Date; score: number | null; feedback: string | null }[] = [];
   const completions: { materialId: string; studentId: string; completedAt: Date }[] = [];
-  const predictions: { id: string; courseId: string; studentId: string; requestedById: string; label: "LULUS" | "DIPERTIMBANGKAN" | "TIDAK_LULUS"; score: number; modelVersion: string; features: object; createdAt: Date }[] = [];
-  const evaluations: { id: string; courseId: string; studentId: string; teacherId: string; status: "LULUS" | "DIPERTIMBANGKAN" | "TIDAK_LULUS"; reason: string; predictionId: string; createdAt: Date }[] = [];
+  const predictions: { id: string; courseId: string; studentId: string; requestedById: string; label: "LULUS" | "TIDAK_LULUS"; score: number; modelVersion: string; features: object; createdAt: Date }[] = [];
+  const evaluations: { id: string; courseId: string; studentId: string; teacherId: string; status: "LULUS" | "TIDAK_LULUS"; reason: string; predictionId: string; createdAt: Date }[] = [];
   const followUps: { id: string; courseId: string; studentId: string; teacherId: string; note: string; status: "OPEN" | "DONE"; createdAt: Date }[] = [];
-  const labels = ["LULUS", "DIPERTIMBANGKAN", "TIDAK_LULUS"] as const;
+  const labels = ["LULUS", "TIDAK_LULUS"] as const;
   const reasons = {
     LULUS: ["Nilai stabil dan latihan lengkap.", "Konsisten mengumpulkan tepat waktu dengan nilai baik.", "Materi tuntas dan hasil latihan memuaskan."],
-    DIPERTIMBANGKAN: ["Nilai cukup, tetapi beberapa latihan terlambat.", "Masih ada latihan yang belum dikumpulkan. Ditinjau ulang setelah remedial.", "Materi belum tuntas, perlu konfirmasi kehadiran."],
     TIDAK_LULUS: ["Sebagian besar latihan belum dikumpulkan.", "Nilai di bawah batas minimal dan tidak hadir remedial.", "Tidak aktif sejak pekan ketiga."],
   };
 
@@ -322,7 +321,7 @@ async function seedSimulation(raniId: string, password: string) {
       const parts: [number | null, number][] = [[features.average_score === null ? null : features.average_score / 100, 0.5], [features.submission_rate, 0.3], [features.material_completion_rate, 0.2]];
       const known = parts.filter((part): part is [number, number] => part[0] !== null);
       const score = Math.round((known.reduce((s, [v, w]) => s + v * w, 0) / known.reduce((s, [, w]) => s + w, 0)) * 100) / 100;
-      const label = score >= 0.75 ? "LULUS" : score >= 0.5 ? "DIPERTIMBANGKAN" : "TIDAK_LULUS";
+      const label = score >= 0.6 ? "LULUS" : "TIDAK_LULUS";
       const predictionId = `sim-pred-${course.id}-${user.id}`;
       predictions.push({ id: predictionId, courseId: course.id, studentId: user.id, requestedById: course.teacherId, label, score, modelVersion: "tiruan-aturan-v0", features, createdAt: daysAgo(between(2, 6)) });
       // Dua pertiga sudah diputuskan pengajar; sekitar 1 dari 6 keputusan berbeda dari prediksi.
