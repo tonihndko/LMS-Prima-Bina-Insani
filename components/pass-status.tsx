@@ -2,13 +2,11 @@ import type { PassStatus } from "@/generated/prisma/enums";
 
 export const passStatusLabels: Record<PassStatus, string> = {
   LULUS: "Lulus",
-  DIPERTIMBANGKAN: "Dipertimbangkan",
   TIDAK_LULUS: "Tidak Lulus",
 };
 
 const tone: Record<PassStatus, string> = {
   LULUS: "status-done",
-  DIPERTIMBANGKAN: "status-waiting",
   TIDAK_LULUS: "status-late",
 };
 

@@ -1,8 +1,10 @@
 const MESSAGES: Record<string, string> = {
   submitted: "Jawaban berhasil dikirim.",
+  "quiz-submitted": "Kuis selesai. Nilaimu sudah keluar di bawah.",
   graded: "Nilai dan umpan balik tersimpan.",
   material: "Materi berhasil diunggah.",
   assignment: "Latihan baru dibuat.",
+  quiz: "Kuis baru dibuat.",
   "assignment-updated": "Latihan diperbarui.",
   "material-updated": "Materi diperbarui.",
   "material-reused": "Materi disalin ke kelas ini.",

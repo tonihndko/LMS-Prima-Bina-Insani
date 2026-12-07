@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { AgreementTable, countPass, PassStackBar, ScoreBars } from "@/components/charts";
+import { ScorePieFilter } from "@/components/score-pie-filter";
 import { Count, Gauge } from "@/components/ui/corbel";
+import { CardFilter } from "@/components/card-filter";
 import { Flash } from "@/components/flash";
 import { PassBadge } from "@/components/pass-status";
 import { requireAdmin } from "@/lib/access";
@@ -12,7 +14,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   await requireAdmin();
   const { ok } = await searchParams;
   const latest = { orderBy: [{ courseId: "asc" as const }, { studentId: "asc" as const }, { createdAt: "desc" as const }], distinct: ["courseId" as const, "studentId" as const] };
-  const [accounts, courses, enrollments, predictions, evaluations] = await Promise.all([
+  const [accounts, courses, enrollments, predictions, evaluations, graded] = await Promise.all([
     db.user.count(),
     db.course.findMany({
       orderBy: { title: "asc" },
@@ -30,6 +32,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     }),
     db.prediction.findMany({ ...latest, select: { courseId: true, studentId: true, label: true } }),
     db.evaluation.findMany({ ...latest, select: { courseId: true, studentId: true, status: true } }),
+    db.submission.findMany({ where: { score: { not: null } }, select: { studentId: true, score: true, assignment: { select: { courseId: true } } } }),
   ]);
   const key = (row: { courseId: string; studentId: string }) => row.courseId + "/" + row.studentId;
   const predictionOf = new Map(predictions.map((row) => [key(row), row.label]));
@@ -42,6 +45,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const participants = courses.reduce((total, course) => total + course._count.enrollments, 0);
   const allSubmissions = courses.flatMap((course) => course.assignments.flatMap((assignment) => assignment.submissions));
   const allScores = allSubmissions.filter(({ score }) => score !== null).map(({ score }) => score as number);
+  // Rata-rata nilai tiap peserta per kelas, untuk pie kategori yang bisa diklik.
+  const sums = new Map<string, { total: number; count: number }>();
+  for (const { studentId, score, assignment } of graded) {
+    const k = assignment.courseId + "/" + studentId;
+    const sum = sums.get(k) ?? { total: 0, count: 0 };
+    sums.set(k, { total: sum.total + (score as number), count: sum.count + 1 });
+  }
+  const averages = enrollments.flatMap((row) => {
+    const sum = sums.get(key(row));
+    return sum ? [{ key: key(row), name: row.student.name, course: row.course.title, average: Math.round(sum.total / sum.count) }] : [];
+  });
   const stats = [["Akun", accounts], ["Kelas", courses.length], ["Penempatan peserta", participants]] as const;
 
   return (
@@ -58,12 +72,31 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div className="stats" aria-label="Ringkasan administrasi">
         {stats.map(([label, value]) => <article className="stat" key={label}><span>{label}</span><strong><Count value={value} /></strong></article>)}
       </div>
+      <section className="section monitor-card" aria-labelledby="progres-penilaian">
+        <div className="monitor-head">
+          <div><p className="eyebrow">Pemantauan</p><h2 id="progres-penilaian">Progres penilaian</h2></div>
+          <span className="monitor-pill">Total jawaban dinilai: <strong>{allScores.length} / {allSubmissions.length}</strong></span>
+        </div>
+        <div className="monitor-grid">
+          <div className="monitor-panel">
+            <div className="monitor-panel-head"><span>Tingkat penilaian</span><small>Keseluruhan</small></div>
+            <Gauge value={allScores.length} total={allSubmissions.length} label="Jawaban dinilai" caption={`${allScores.length} dari ${allSubmissions.length} jawaban dinilai`} />
+          </div>
+          <ScorePieFilter rows={averages} />
+          <div className="monitor-panel is-histo">
+            <div className="monitor-panel-head"><span>Distribusi nilai</span><small>Rentang 0–90+</small></div>
+            <ScoreBars scores={allScores} />
+            {!allScores.length && <p className="empty">Belum ada nilai yang tersimpan.</p>}
+          </div>
+        </div>
+      </section>
       <section className="section" aria-labelledby="rekap-kelas">
         <div className="section-heading section-toolbar">
           <div><p className="eyebrow accent">Kelas</p><h2 id="rekap-kelas">Rekap kelas</h2></div>
           <Link className="button secondary compact" href="/admin/kelas">Kelola kelas</Link>
         </div>
-        <div className="panel table-wrap" tabIndex={0} role="region" aria-label="Tabel rekap kelas">
+        <CardFilter label="Cari kelas atau pengajar">
+<div className="panel table-wrap" tabIndex={0} role="region" aria-label="Tabel rekap kelas">
           <table>
             <thead><tr><th scope="col">Kelas</th><th scope="col">Pengajar</th><th scope="col">Peserta</th><th scope="col">Latihan</th><th scope="col">Dinilai / Terkumpul</th></tr></thead>
             <tbody>
@@ -83,15 +116,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </tbody>
           </table>
         </div>
+        </CardFilter>
       </section>
       <section className="section" aria-labelledby="status-kelulusan">
         <div className="section-heading">
           <p className="eyebrow accent">Evaluasi</p>
           <h2 id="status-kelulusan">Status kelulusan peserta</h2>
         </div>
-        <div className="panel">
+        <CardFilter label="Cari kelas">
+<div className="panel">
           {courses.map((course) => (
-            <div className="class-pass" key={course.id}>
+            <div className="class-pass" key={course.id} data-filter-row>
               <h3><Link className="inline-link" href={"/admin/kelas/" + course.id}>{course.title}</Link></h3>
               <PassStackBar
                 counts={countPass(enrollments.filter((row) => row.courseId === course.id).map((row) => evaluationOf.get(key(row))))}
@@ -101,12 +136,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           ))}
           {!courses.length && <p className="empty">Belum ada kelas.</p>}
         </div>
+        </CardFilter>
         <p className="muted small small-gap">Batang dihitung dari keputusan pengajar terbaru per peserta, bukan dari prediksi.</p>
         <div className="panel section-gap">
           <div className="agreement-head"><h3>Prediksi dibanding keputusan (semua kelas)</h3></div>
           <AgreementTable pairs={pairs} />
         </div>
-        <div className="panel table-wrap section-gap" tabIndex={0} role="region" aria-label="Tabel status kelulusan peserta">
+        <CardFilter label="Cari peserta, kelas, atau status">
+<div className="panel table-wrap section-gap" tabIndex={0} role="region" aria-label="Tabel status kelulusan peserta">
           <table>
             <thead><tr><th scope="col">Peserta</th><th scope="col">Kelas</th><th scope="col">Prediksi</th><th scope="col">Keputusan pengajar</th></tr></thead>
             <tbody>
@@ -122,20 +159,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </tbody>
           </table>
         </div>
+        </CardFilter>
         <p className="muted small small-gap">Prediksi hanya bahan pertimbangan. Status kelulusan yang berlaku adalah keputusan pengajar.</p>
-      </section>
-      <section className="section" aria-labelledby="progres-penilaian">
-        <div className="section-heading">
-          <p className="eyebrow accent">Pemantauan</p>
-          <h2 id="progres-penilaian">Progres penilaian</h2>
-        </div>
-        <div className="panel chart-panel">
-          <Gauge value={allScores.length} total={allSubmissions.length} label="Jawaban dinilai" caption={`${allScores.length} dari ${allSubmissions.length} jawaban dinilai`} />
-          <div>
-            <ScoreBars scores={allScores} />
-            {!allScores.length && <p className="empty">Belum ada nilai yang tersimpan.</p>}
-          </div>
-        </div>
       </section>
     </>
   );

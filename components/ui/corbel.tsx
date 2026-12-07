@@ -5,6 +5,7 @@
 // Warna memakai palet LMS (globals.css), bukan palet Corbel.
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "motion/react";
 
@@ -41,7 +42,15 @@ export function PillTabs({ items, label }: { items: PillLink[]; label: string })
   const pendingIndex = pending ? items.findIndex((it) => it.href === pending) : -1;
   const active = pendingIndex >= 0 ? pendingIndex : current;
   // Halaman baru sudah tampil: tab aktif dari alamat menggantikan klik yang tertunda.
-  useEffect(() => { setPending(null); }, [current]);
+  // Dipicu oleh perubahan alamat, bukan hanya tab aktif: "Kelas saya" bagi peserta dengan satu kelas
+  // dialihkan kembali ke Ringkasan, jadi tab aktif tidak berubah dan klik tertunda harus tetap dibuang.
+  const pathname = usePathname();
+  useEffect(() => { setPending(null); }, [current, pathname]);
+  useEffect(() => {
+    if (!pending) return;
+    const t = setTimeout(() => setPending(null), 4000);
+    return () => clearTimeout(t);
+  }, [pending]);
 
   const place = useCallback((animated: boolean) => {
     const p = pill.current;
@@ -68,16 +77,20 @@ export function PillTabs({ items, label }: { items: PillLink[]; label: string })
     timer.current = setTimeout(() => { set(x, w); p.classList.remove("is-stretching"); }, 190);
   }, [active]);
 
-  useLayoutEffect(() => { place(true); }, [place]);
+  // ResizeObserver selalu memanggil place terbaru. Dulu observer memegang place lama (tab aktif sebelumnya):
+  // saat tab Ringkasan/Materi/Latihan muncul, lebar navbar berubah sebelum observer diganti,
+  // sehingga kapsul ditarik kembali ke "Kelas saya" walau tab aktif sudah pindah.
+  const latestPlace = useRef(place);
+  useLayoutEffect(() => { latestPlace.current = place; place(true); }, [place]);
   useEffect(() => {
     const box = track.current;
     if (!box) return;
     let width = box.offsetWidth;
     // Hanya atur ulang bila lebar navbar benar-benar berubah (mis. tab bertambah atau jendela diubah).
-    const ro = new ResizeObserver(() => { if (box.offsetWidth !== width) { width = box.offsetWidth; place(true); } });
+    const ro = new ResizeObserver(() => { if (box.offsetWidth !== width) { width = box.offsetWidth; latestPlace.current(true); } });
     ro.observe(box);
     return () => ro.disconnect();
-  }, [place]);
+  }, []);
   return (
     <nav aria-label={label} className="cb-tabs">
       <div ref={track} className="cb-tabs-track">
@@ -101,6 +114,11 @@ const TICK_LINES = Array.from({ length: TICKS }, (_, i) => {
   return { x1: f(120 + r1 * Math.cos(a)), y1: f(125 - r1 * Math.sin(a)), x2: f(120 + r2 * Math.cos(a)), y2: f(125 - r2 * Math.sin(a)) };
 });
 
+// Warna progres: <50% merah, 50–69% kuning, 70–89% hijau, ≥90% biru.
+export function gaugeTone(pct: number) {
+  return pct >= 90 ? "blue" : pct >= 70 ? "green" : pct >= 50 ? "yellow" : "red";
+}
+
 /** Satu nilai yang di-tween menggerakkan busur, kenop, garis skala, dan angka. */
 export function Gauge({ value, total, label, caption }: { value: number; total: number; label: string; caption?: ReactNode }) {
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
@@ -121,7 +139,7 @@ export function Gauge({ value, total, label, caption }: { value: number; total: 
     setLit((p) => (p === n ? p : n));
   });
   return (
-    <figure className="cb-gauge">
+    <figure className={"cb-gauge gauge-" + gaugeTone(pct)}>
       <svg viewBox="0 0 240 136" role="img" aria-label={`${label}: ${value} dari ${total} (${pct}%)`}>
         {TICK_LINES.map((tk, i) => (
           <line key={i} {...tk} className="cb-gauge-tick" style={{ opacity: i <= lit ? 0.85 : 0.16 }} />

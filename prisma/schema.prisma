@@ -111,10 +111,17 @@ model Enrollment {
   @@index([studentId])
 }
 
+// Jenis latihan di menu Latihan: tugas dinilai pengajar, kuis pilihan ganda dinilai otomatis.
+enum AssignmentKind {
+  TUGAS
+  KUIS
+}
+
 model Assignment {
   id           String       @id @default(cuid())
   courseId     String
   course       Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  kind         AssignmentKind @default(TUGAS)
   title        String
   // Nama bab (bebas, mis. "Bab 1 · Pengantar"). Kosong = belum masuk bab.
   chapter      String?
@@ -125,8 +132,23 @@ model Assignment {
   submissions  Submission[]
   // Berkas detail tugas dari pengajar (opsional).
   files        Attachment[]
+  // Soal pilihan ganda, hanya untuk kuis.
+  questions    QuizQuestion[]
 
   @@index([courseId, createdAt])
+}
+
+// Satu soal pilihan ganda. Kunci jawaban = indeks opsi yang benar (mulai 0).
+model QuizQuestion {
+  id           String     @id @default(cuid())
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  position     Int
+  prompt       String
+  options      String[]
+  correctIndex Int
+
+  @@unique([assignmentId, position])
 }
 
 model Submission {
@@ -139,6 +161,8 @@ model Submission {
   submittedAt  DateTime   @default(now())
   score        Int?
   feedback     String?
+  // Pilihan peserta per soal kuis (urut sesuai posisi soal, -1 = tidak dijawab). Kosong untuk tugas.
+  choices      Int[]       @default([])
   files        Attachment[]
 
   @@unique([assignmentId, studentId])
@@ -213,10 +237,9 @@ model Attachment {
   @@index([assignmentId])
 }
 
-// Status kelulusan tiga kelas sesuai project plan ASAH.
+// Status kelulusan dua kelas (Dipertimbangkan dihapus atas permintaan tim AE, 2026-12-07).
 enum PassStatus {
   LULUS
-  DIPERTIMBANGKAN
   TIDAK_LULUS
 }
 

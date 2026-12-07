@@ -67,7 +67,7 @@ Berkas demo disimpan di PostgreSQL. Unduhan materi memerlukan akses kelas. Lampi
 
 ## Prediksi dan keputusan kelulusan
 
-Pengajar membuka halaman peserta (dari tabel progres di dashboard kelas) untuk meminta prediksi tiga kelas (Lulus, Dipertimbangkan, Tidak Lulus) lalu mencatat keputusan beserta alasannya. Prediksi dan keputusan disimpan di tabel terpisah: prediksi baru tidak pernah mengubah keputusan, dan setiap perubahan keputusan menambah riwayat. Admin melihat status terkini di halaman administrasi kelas, sedangkan peserta tidak melihat prediksi.
+Pengajar membuka halaman peserta (dari tabel progres di dashboard kelas) untuk meminta prediksi dua kelas (Lulus, Tidak Lulus) lalu mencatat keputusan beserta alasannya. Prediksi dan keputusan disimpan di tabel terpisah: prediksi baru tidak pernah mengubah keputusan, dan setiap perubahan keputusan menambah riwayat. Admin melihat status terkini di halaman administrasi kelas, sedangkan peserta tidak melihat prediksi.
 
 Selama `PREDICTION_API_URL` kosong, prediksi memakai model tiruan berbasis aturan (`lib/prediction-client.ts`) agar alur dapat diuji. Data yang dikirim ke model (`collectFeatures` di `lib/evaluation.ts`) dan format respons masih harus disepakati dengan tim model dan data science sebelum disambungkan ke FastAPI.
 

@@ -16,6 +16,7 @@ export function listAssignments(courseId: string, studentId?: string) {
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     select: {
       id: true,
+      kind: true,
       title: true,
       chapter: true,
       createdAt: true,

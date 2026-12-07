@@ -8,11 +8,11 @@ import type { PassStatus } from "@/generated/prisma/enums";
 
 type Graduation = { status: PassStatus | null; decidedAt: Date | null; report: { content: string; publishedAt: Date | null; author: { name: string } } | null };
 
-type Assignment = { id: string; title: string; chapter: string | null; createdAt: Date; dueAt: Date | null; submissions: { score: number | null; submittedAt: Date }[] };
+type Assignment = { id: string; kind: "TUGAS" | "KUIS"; title: string; chapter: string | null; createdAt: Date; dueAt: Date | null; submissions: { score: number | null; submittedAt: Date }[] };
 type Material = { id: string; title: string; chapter: string | null; createdAt: Date; completions: unknown[] };
 type Item =
   | { kind: "materi"; id: string; title: string; chapter: string | null; createdAt: Date; done: boolean }
-  | { kind: "latihan"; id: string; title: string; chapter: string | null; createdAt: Date; done: boolean; dueAt: Date | null; submission?: Assignment["submissions"][number] };
+  | { kind: "latihan"; type: Assignment["kind"]; id: string; title: string; chapter: string | null; createdAt: Date; done: boolean; dueAt: Date | null; submission?: Assignment["submissions"][number] };
 
 // Halaman kelas untuk peserta: header bergambar, tab Kursus/Nilai, isi kelas per pekan, dan indeks di samping.
 // Isi dikelompokkan per bab (diisi pengajar di form materi/latihan); item tanpa bab di akhir.
@@ -25,7 +25,7 @@ export function StudentCourse({ course, materials, assignments, graduation, tab 
 }) {
   const items: Item[] = [
     ...materials.map((m) => ({ kind: "materi" as const, id: m.id, title: m.title, chapter: m.chapter, createdAt: m.createdAt, done: m.completions.length > 0 })),
-    ...assignments.map((a) => ({ kind: "latihan" as const, id: a.id, title: a.title, chapter: a.chapter, createdAt: a.createdAt, dueAt: a.dueAt, submission: a.submissions[0], done: a.submissions.length > 0 })),
+    ...assignments.map((a) => ({ kind: "latihan" as const, type: a.kind, id: a.id, title: a.title, chapter: a.chapter, createdAt: a.createdAt, dueAt: a.dueAt, submission: a.submissions[0], done: a.submissions.length > 0 })),
   ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || (a.kind === "materi" ? -1 : 1));
   const chapters = byChapter(items);
   const done = items.filter((item) => item.done).length;
@@ -92,7 +92,7 @@ export function StudentCourse({ course, materials, assignments, graduation, tab 
                   <article key={item.id} id={"l-" + item.id} className="sc-item">
                     <span className="sc-icon is-latihan" aria-hidden="true"><ClipboardCheck size={22} /></span>
                     <div className="sc-item-main">
-                      <span className="sc-type">Latihan{item.dueAt && " · tenggat " + displayDate(item.dueAt)}</span>
+                      <span className="sc-type">{item.type === "KUIS" ? "Kuis" : "Tugas"}{item.dueAt && " · tenggat " + displayDate(item.dueAt)}</span>
                       <Link href={assignmentPath(course.id, item.id)}>{item.title}</Link>
                     </div>
                     <Link data-magnetic className={"sc-state" + (item.done ? " is-done" : "")} href={assignmentPath(course.id, item.id)}>

@@ -25,7 +25,7 @@ export type PredictionResult = { label: PassStatus; score: number | null; modelV
 export class PredictionUnavailable extends Error {}
 
 const responseSchema = z.object({
-  predicted_class: z.enum(["LULUS", "DIPERTIMBANGKAN", "TIDAK_LULUS"]),
+  predicted_class: z.enum(["LULUS", "TIDAK_LULUS"]),
   score: z.number().min(0).max(1).nullish(),
   model_version: z.string().trim().min(1).max(100),
 });
@@ -37,10 +37,10 @@ export function mockPredict(features: PredictionFeatures): PredictionResult {
     [features.material_completion_rate, 0.2],
   ];
   const known = parts.filter((part): part is [number, number] => part[0] !== null);
-  if (!known.length) return { label: "DIPERTIMBANGKAN", score: null, modelVersion: MOCK_MODEL_VERSION };
+  if (!known.length) return { label: "TIDAK_LULUS", score: null, modelVersion: MOCK_MODEL_VERSION };
   const weight = known.reduce((sum, [, w]) => sum + w, 0);
   const score = Math.round((known.reduce((sum, [value, w]) => sum + value * w, 0) / weight) * 100) / 100;
-  const label: PassStatus = score >= 0.75 ? "LULUS" : score >= 0.5 ? "DIPERTIMBANGKAN" : "TIDAK_LULUS";
+  const label: PassStatus = score >= 0.6 ? "LULUS" : "TIDAK_LULUS";
   return { label, score, modelVersion: MOCK_MODEL_VERSION };
 }
 

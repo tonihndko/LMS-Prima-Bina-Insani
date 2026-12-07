@@ -44,7 +44,7 @@ describe("alur laporan", () => {
   it("hanya untuk keputusan Lulus, bukan prediksi", async () => {
     const { sari, budi, classA } = seed;
     await expect(createReportDraft(db, sari, classA.id, budi.id, fakeDraft)).rejects.toBeInstanceOf(NotEligible);
-    await confirmEvaluation(db, sari, classA.id, budi.id, { status: "DIPERTIMBANGKAN", reason: "x" });
+    await confirmEvaluation(db, sari, classA.id, budi.id, { status: "TIDAK_LULUS", reason: "x" });
     await expect(createReportDraft(db, sari, classA.id, budi.id, fakeDraft)).rejects.toBeInstanceOf(NotEligible);
     expect(await db.report.count()).toBe(0);
   });

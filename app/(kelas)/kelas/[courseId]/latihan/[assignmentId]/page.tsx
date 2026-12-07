@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { Flash } from "@/components/flash";
 import { notFound } from "next/navigation";
-import { submitAnswer } from "@/app/actions";
+import { submitAnswer, submitQuiz } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { FileField } from "@/components/file-field";
 import { FileList } from "@/components/file-list";
 import { attachmentMetadata } from "@/lib/attachments";
-import { Status } from "@/components/status";
+import { KindBadge, Status } from "@/components/status";
+import { QuizKey, QuizSheet } from "@/components/quiz-view";
 import { getCourse, requireUser } from "@/lib/access";
 import { db } from "@/lib/db";
 import { assignmentPath, coursePath, displayDate } from "@/lib/presentation";
@@ -30,6 +31,7 @@ export default async function AssignmentPage({
     where: { id: assignmentId, courseId },
     include: {
       files: { select: attachmentMetadata },
+      questions: { orderBy: { position: "asc" } },
       submissions: {
         where: isTeacher ? undefined : { studentId: user.id },
         include: { student: { select: { name: true } }, files: { select: attachmentMetadata } },
@@ -40,6 +42,15 @@ export default async function AssignmentPage({
   if (!assignment) notFound();
 
   const ownSubmission = isTeacher ? null : assignment.submissions[0];
+  const isQuiz = assignment.kind === "KUIS";
+  const questions = assignment.questions;
+  // Persentase peserta yang menjawab benar per soal, untuk pengajar.
+  const stats = isTeacher && isQuiz && assignment.submissions.length
+    ? questions.map((q, i) => Math.round(
+      (assignment.submissions.filter(({ choices }) => choices[i] === q.correctIndex).length / assignment.submissions.length) * 100))
+    : undefined;
+  // Kunci jawaban dibuka untuk peserta setelah tenggat lewat, agar tidak tersebar ke peserta yang belum mengerjakan.
+  const revealKey = assignment.dueAt !== null && assignment.dueAt < new Date();
   return (
     <>
       <Breadcrumb items={[
@@ -51,18 +62,19 @@ export default async function AssignmentPage({
       <Flash ok={ok} />
       <header className="page-heading">
         <p className="eyebrow accent">{course.title}</p>
-        <h1>{assignment.title}</h1>
+        <h1>{assignment.title} <KindBadge kind={assignment.kind} /></h1>
         {assignment.dueAt && <p className="muted">Tenggat {displayDate(assignment.dueAt)}</p>}
         {!isTeacher && <Status submission={ownSubmission} dueAt={assignment.dueAt} />}
         {isTeacher && (
           <div className="action-row">
-            <Link className="button secondary compact" href={assignmentPath(courseId, assignmentId) + "/ubah"}>Ubah latihan</Link>
+            <Link className="button secondary compact" href={assignmentPath(courseId, assignmentId) + "/ubah"}>{isQuiz ? "Ubah kuis" : "Ubah tugas"}</Link>
           </div>
         )}
       </header>
       <section className="panel text-panel">
-        <h2>Instruksi latihan</h2>
+        <h2>{isQuiz ? "Petunjuk kuis" : "Instruksi tugas"}</h2>
         <p className="prose">{assignment.instructions}</p>
+        {isQuiz && <p className="muted small">{questions.length} soal pilihan ganda · nilai dihitung otomatis</p>}
         {assignment.files.length > 0 && (
           <>
             <h3>Berkas detail tugas</h3>
@@ -70,6 +82,12 @@ export default async function AssignmentPage({
           </>
         )}
       </section>
+      {isTeacher && isQuiz && (
+        <section className="section panel text-panel" aria-labelledby="kunci">
+          <h2 id="kunci">Soal dan kunci jawaban</h2>
+          {questions.length ? <QuizKey questions={questions} stats={stats} /> : <p className="muted">Kuis ini belum memiliki soal.</p>}
+        </section>
+      )}
       {isTeacher ? (
         <section className="section" aria-labelledby="jawaban">
           <div className="section-heading"><h2 id="jawaban">Jawaban peserta</h2></div>
@@ -83,12 +101,40 @@ export default async function AssignmentPage({
                 </div>
                 <Status submission={submission} dueAt={assignment.dueAt} />
                 <Link className="button compact secondary" href={assignmentPath(courseId, assignmentId) + "/jawaban/" + submission.id}>
-                  {submission.score === null ? "Beri nilai" : "Lihat penilaian"}
+                  {isQuiz ? "Lihat jawaban" : submission.score === null ? "Beri nilai" : "Lihat penilaian"}
                 </Link>
               </article>
             )) : <p className="empty">Belum ada jawaban yang masuk.</p>}
           </div>
         </section>
+      ) : isQuiz ? (
+        ownSubmission ? (
+          <section className="section panel text-panel">
+            <h2>Hasil kuis</h2>
+            <p className="muted">Dikirim {displayDate(ownSubmission.submittedAt)}</p>
+            <p className="score">{ownSubmission.score ?? 0}<small> / 100</small></p>
+            {ownSubmission.feedback && <p className="prose">{ownSubmission.feedback}</p>}
+            {!revealKey && (
+              <p className="muted small">
+                {assignment.dueAt ? "Kunci jawaban dibuka setelah tenggat " + displayDate(assignment.dueAt) + "." : "Kunci jawaban tidak ditampilkan agar kuis tetap adil bagi peserta lain."}
+              </p>
+            )}
+            <QuizKey questions={questions} choices={ownSubmission.choices} revealKey={revealKey} chosenLabel="Jawabanmu" />
+          </section>
+        ) : (
+          <section className="section panel form-panel">
+            <h2>Kerjakan kuis</h2>
+            <p className="muted">Pilih satu jawaban untuk setiap soal. Kuis hanya bisa dikirim sekali dan nilainya langsung keluar.</p>
+            {assignment.dueAt && assignment.dueAt < new Date() && (
+              <p className="note-box" role="note">Tenggat sudah lewat. Jawabanmu tetap diterima, tetapi akan ditandai terlambat.</p>
+            )}
+            {questions.length ? (
+              <ActionForm action={submitQuiz.bind(null, courseId, assignmentId)} label="Kirim jawaban kuis">
+                <QuizSheet questions={questions.map(({ id, prompt, options }) => ({ id, prompt, options }))} />
+              </ActionForm>
+            ) : <p className="muted">Pengajar belum menambahkan soal.</p>}
+          </section>
+        )
       ) : ownSubmission ? (
         <>
           <section className="section panel text-panel">
