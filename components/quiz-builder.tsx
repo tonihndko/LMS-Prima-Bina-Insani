@@ -1,17 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MAX_OPTIONS, MAX_QUESTIONS, MIN_OPTIONS, optionLetter, type QuizQuestionInput } from "@/lib/quiz";
 
 type Draft = { key: number; prompt: string; options: string[]; correctIndex: number };
 
-let nextKey = 0;
-const blank = (): Draft => ({ key: nextKey++, prompt: "", options: ["", "", "", ""], correctIndex: 0 });
+const blank = (key: number): Draft => ({ key, prompt: "", options: ["", "", "", ""], correctIndex: 0 });
 
 // Penyusun soal pilihan ganda. Nilai dikirim lewat input biasa, dibaca di server oleh readQuizQuestions.
 export function QuizBuilder({ initial }: { initial?: QuizQuestionInput[] }) {
+  // Kunci awal 0..n-1 sama di server dan peramban (tanpa penghitung global), lalu soal baru melanjutkan dari n.
   const [questions, setQuestions] = useState<Draft[]>(() =>
-    initial?.length ? initial.map((q) => ({ key: nextKey++, ...q, options: [...q.options] })) : [blank()]);
+    initial?.length ? initial.map((q, key) => ({ key, ...q, options: [...q.options] })) : [blank(0)]);
+  const nextKey = useRef(Math.max(1, initial?.length ?? 0));
 
   const update = (key: number, change: (draft: Draft) => Draft) =>
     setQuestions((list) => list.map((q) => (q.key === key ? change(q) : q)));
@@ -63,7 +64,7 @@ export function QuizBuilder({ initial }: { initial?: QuizQuestionInput[] }) {
         </fieldset>
       ))}
       {questions.length < MAX_QUESTIONS && (
-        <button type="button" className="button secondary" onClick={() => setQuestions((list) => [...list, blank()])}>
+        <button type="button" className="button secondary" onClick={() => { const key = nextKey.current++; setQuestions((list) => [...list, blank(key)]); }}>
           + Tambah soal
         </button>
       )}
