@@ -714,10 +714,21 @@ label.quiz-option:has(input:checked) { border-color: var(--primary); background:
 .card-filter-input:focus { outline: 2px solid var(--primary-light); outline-offset: 1px; border-color: var(--primary-light); }
 
 /* Pie sebaran nilai di kartu Progres penilaian */
-.chart-stack { display: grid; gap: 22px; justify-items: center; }
 .score-pie { display: grid; justify-items: center; gap: 12px; margin: 0; }
 .score-pie svg { filter: drop-shadow(0 6px 10px rgba(15, 23, 42, .14)); }
-.score-pie path, .score-pie circle { stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+.score-pie path, .score-pie circle { stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; cursor: pointer; transition: opacity .2s, transform .2s; transform-origin: 60px 60px; }
+.score-pie .is-dim { opacity: .3; }
+.score-pie .is-picked { transform: scale(1.04); }
+.score-pie path:focus-visible, .score-pie circle:focus-visible { outline: none; stroke: var(--ink); stroke-width: 2.5; }
+.pie-pick { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; margin: 0 -8px; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.pie-pick:hover { background: var(--mist); }
+.pie-pick.is-picked { background: var(--mist); border-color: #bfdbfe; }
+.score-pie [role=button]:focus { outline: none; }
+.pie-legend { max-width: 270px; }
+.pie-list { order: 10; grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 16px; }
+.pie-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.pie-list-head i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
+.pie-list-table { max-height: 320px; overflow-y: auto; }
 .pie-done { fill: #059669; }
 .pie-waiting { fill: #f59e0b; }
 .pie-late { fill: #dc2626; }
@@ -728,3 +739,13 @@ label.quiz-option:has(input:checked) { border-color: var(--primary); background:
 html { scroll-padding-top: 104px; }
 .sc-index { top: 104px; max-height: calc(100vh - 128px); }
 @media (max-width: 800px) { html { scroll-padding-top: 132px; } }
+
+/* Kartu Progres penilaian: gauge, pie, dan batang berjejer; batang mengisi sisa lebar */
+.chart-panel.progress-row { grid-template-columns: minmax(220px, 280px) auto minmax(0, 1fr); gap: 28px; align-items: center; }
+.progress-row .bars svg { max-width: none; }
+@media (max-width: 1000px) {
+  .chart-panel.progress-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .progress-row .progress-bars { grid-column: 1 / -1; }
+  .progress-row .bars svg { max-height: 320px; }
+}
+@media (max-width: 640px) { .chart-panel.progress-row { grid-template-columns: minmax(0, 1fr); } }

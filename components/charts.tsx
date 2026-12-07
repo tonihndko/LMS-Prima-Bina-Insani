@@ -205,35 +205,3 @@ export function ScoreBands({ scores }: { scores: { score: number; name: string }
   );
 }
 
-// Pie sebaran kategori nilai (sama dengan ScoreBands). Label dan jumlah selalu tampil, jadi tidak bergantung pada warna.
-export function ScorePie({ scores }: { scores: number[] }) {
-  if (!scores.length) return null;
-  const parts = scoreBands.map((band) => ({ ...band, count: scores.filter(band.test).length }));
-  let start = 0;
-  const slices = parts.filter(({ count }) => count > 0).map((part) => {
-    const share = part.count / scores.length;
-    const from = start;
-    start += share;
-    return { ...part, from, share };
-  });
-  const point = (t: number) => [60 + 52 * Math.sin(2 * Math.PI * t), 60 - 52 * Math.cos(2 * Math.PI * t)].map((n) => Math.round(n * 100) / 100);
-  return (
-    <figure className="chart score-pie">
-      <svg viewBox="0 0 120 120" width="150" height="150" role="img"
-        aria-label={"Sebaran " + scores.length + " nilai: " + parts.map(({ label, count }) => label + " " + count).join(", ")}>
-        {slices.length === 1
-          ? <circle cx="60" cy="60" r="52" className={"pie-" + slices[0].tone} />
-          : slices.map(({ tone, from, share }) => {
-            const [x1, y1] = point(from);
-            const [x2, y2] = point(from + share);
-            return <path key={tone} className={"pie-" + tone} d={`M60 60 L${x1} ${y1} A52 52 0 ${share > 0.5 ? 1 : 0} 1 ${x2} ${y2} Z`} />;
-          })}
-      </svg>
-      <figcaption className="pass-legend pie-legend">
-        {parts.map(({ label, range, tone, count }) => (
-          <span key={tone}><i className={"seg-" + tone} aria-hidden="true" />{label} ({range}) <strong>{count}</strong> · {Math.round((count / scores.length) * 100)}%</span>
-        ))}
-      </figcaption>
-    </figure>
-  );
-}

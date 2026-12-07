@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AgreementTable, countPass, PassStackBar, ScoreBars, ScorePie } from "@/components/charts";
+import { AgreementTable, countPass, PassStackBar, ScoreBars } from "@/components/charts";
+import { ScorePieFilter } from "@/components/score-pie-filter";
 import { Count, Gauge } from "@/components/ui/corbel";
 import { CardFilter } from "@/components/card-filter";
 import { Flash } from "@/components/flash";
@@ -13,7 +14,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   await requireAdmin();
   const { ok } = await searchParams;
   const latest = { orderBy: [{ courseId: "asc" as const }, { studentId: "asc" as const }, { createdAt: "desc" as const }], distinct: ["courseId" as const, "studentId" as const] };
-  const [accounts, courses, enrollments, predictions, evaluations] = await Promise.all([
+  const [accounts, courses, enrollments, predictions, evaluations, graded] = await Promise.all([
     db.user.count(),
     db.course.findMany({
       orderBy: { title: "asc" },
@@ -31,6 +32,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     }),
     db.prediction.findMany({ ...latest, select: { courseId: true, studentId: true, label: true } }),
     db.evaluation.findMany({ ...latest, select: { courseId: true, studentId: true, status: true } }),
+    db.submission.findMany({ where: { score: { not: null } }, select: { studentId: true, score: true, assignment: { select: { courseId: true } } } }),
   ]);
   const key = (row: { courseId: string; studentId: string }) => row.courseId + "/" + row.studentId;
   const predictionOf = new Map(predictions.map((row) => [key(row), row.label]));
@@ -43,6 +45,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const participants = courses.reduce((total, course) => total + course._count.enrollments, 0);
   const allSubmissions = courses.flatMap((course) => course.assignments.flatMap((assignment) => assignment.submissions));
   const allScores = allSubmissions.filter(({ score }) => score !== null).map(({ score }) => score as number);
+  // Rata-rata nilai tiap peserta per kelas, untuk pie kategori yang bisa diklik.
+  const sums = new Map<string, { total: number; count: number }>();
+  for (const { studentId, score, assignment } of graded) {
+    const k = assignment.courseId + "/" + studentId;
+    const sum = sums.get(k) ?? { total: 0, count: 0 };
+    sums.set(k, { total: sum.total + (score as number), count: sum.count + 1 });
+  }
+  const averages = enrollments.flatMap((row) => {
+    const sum = sums.get(key(row));
+    return sum ? [{ key: key(row), name: row.student.name, course: row.course.title, average: Math.round(sum.total / sum.count) }] : [];
+  });
   const stats = [["Akun", accounts], ["Kelas", courses.length], ["Penempatan peserta", participants]] as const;
 
   return (
@@ -64,12 +77,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <p className="eyebrow accent">Pemantauan</p>
           <h2 id="progres-penilaian">Progres penilaian</h2>
         </div>
-        <div className="panel chart-panel">
-          <div className="chart-stack">
-            <Gauge value={allScores.length} total={allSubmissions.length} label="Jawaban dinilai" caption={`${allScores.length} dari ${allSubmissions.length} jawaban dinilai`} />
-            <ScorePie scores={allScores} />
-          </div>
-          <div>
+        <div className="panel chart-panel progress-row">
+          <Gauge value={allScores.length} total={allSubmissions.length} label="Jawaban dinilai" caption={`${allScores.length} dari ${allSubmissions.length} jawaban dinilai`} />
+          <ScorePieFilter rows={averages} />
+          <div className="progress-bars">
             <ScoreBars scores={allScores} />
             {!allScores.length && <p className="empty">Belum ada nilai yang tersimpan.</p>}
           </div>
