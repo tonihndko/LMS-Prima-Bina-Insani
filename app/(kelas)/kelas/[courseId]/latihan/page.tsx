@@ -28,7 +28,7 @@ export default async function AssignmentsPage({
         <div><p className="eyebrow accent">{course.title}</p><h1>Latihan</h1><p className="muted">Tugas dan kuis pilihan ganda per bab, beserta status pengumpulan.</p></div>
         {isTeacher && (
           <div className="action-row">
-            <Link className="button secondary" href={coursePath(courseId) + "/latihan/baru?jenis=kuis"}>Buat kuis</Link>
+            <Link className="button secondary" href={coursePath(courseId) + "/latihan/baru-kuis"}>Buat kuis</Link>
             <Link className="button primary" href={coursePath(courseId) + "/latihan/baru"}>Buat tugas</Link>
           </div>
         )}

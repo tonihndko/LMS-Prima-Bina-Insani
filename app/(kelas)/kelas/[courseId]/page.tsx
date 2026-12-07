@@ -92,7 +92,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       <Flash ok={ok} />
       <CourseHero title={course.title} description={course.description}
         chips={["Prima Bina Insani", "Ringkasan pengajar", enrollments.length + " peserta"]}
-        action={<Link className="button on-hero" href={coursePath(courseId) + "/latihan/baru"}><span aria-hidden="true">+</span> Buat latihan</Link>} />
+        action={<Link className="button on-hero" href={coursePath(courseId) + "/latihan/baru"}><span aria-hidden="true">+</span> Buat tugas</Link>} />
       <div className="stats stats-four" aria-label="Ringkasan kelas">
         {counts.map(([label, count, note]) => <article key={label} className="stat"><span>{label}</span><strong>{typeof count === "number" ? <Count value={count} /> : count}</strong>{note && <small>{note}</small>}</article>)}
       </div>
