@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { demoAccounts } from "@/lib/demo";
 import { MAX_FILES } from "@/lib/file-policy";
 import { assignmentPath, coursePath, parseJakartaInput } from "@/lib/presentation";
+import { quizFeedback, readQuizQuestions, scoreQuiz } from "@/lib/quiz";
 
 type FormState = { error?: string };
 
@@ -54,9 +55,12 @@ export async function logout() {
   redirect("/masuk");
 }
 
+const DEFAULT_QUIZ_INSTRUCTIONS = "Pilih satu jawaban yang paling tepat untuk setiap soal. Nilai muncul otomatis setelah jawaban dikirim.";
+
 const assignmentSchema = z.object({
   title: z.string().trim().min(1).max(120),
-  instructions: z.string().trim().min(1).max(4000),
+  // Kosong hanya boleh untuk kuis; diganti petunjuk bawaan di readAssignment.
+  instructions: z.string().trim().max(4000),
   chapter: z.string().trim().max(80).transform((value) => value || null),
   // Kosong berarti tanpa tenggat.
   dueAt: z.string().trim().transform((value, ctx) => {
@@ -70,45 +74,65 @@ const assignmentSchema = z.object({
   }),
 });
 
-function readAssignment(form: FormData) {
-  return assignmentSchema.safeParse({
+function readAssignment(form: FormData, kind: AssignmentKind) {
+  const fields = assignmentSchema.safeParse({
     title: form.get("title"),
-    instructions: form.get("instructions"),
+    instructions: form.get("instructions") ?? "",
     chapter: form.get("chapter") ?? "",
     dueAt: form.get("dueAt") ?? "",
   });
+  if (!fields.success) return null;
+  if (!fields.data.instructions) {
+    if (kind === "TUGAS") return null;
+    fields.data.instructions = DEFAULT_QUIZ_INSTRUCTIONS;
+  }
+  return fields.data;
 }
 
-const assignmentError = "Isi judul (maks. 120 karakter), instruksi (maks. 4.000 karakter), dan tenggat yang valid bila diisi.";
+type AssignmentKind = "TUGAS" | "KUIS";
+
+const assignmentError = "Isi judul (maks. 120 karakter), instruksi (wajib untuk tugas, maks. 4.000 karakter), dan tenggat yang valid bila diisi.";
 
 export async function createAssignment(courseId: string, _state: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
   await getTeachingCourse(courseId, user);
 
-  const fields = readAssignment(form);
-  if (!fields.success) return { error: assignmentError };
+  const kind: AssignmentKind = form.get("kind") === "KUIS" ? "KUIS" : "TUGAS";
+  const fields = readAssignment(form, kind);
+  if (!fields) return { error: assignmentError };
+  const quiz = kind === "KUIS" ? readQuizQuestions(form) : null;
+  if (quiz && "error" in quiz) return { error: quiz.error };
   const { files, error } = readUploads(form);
   if (error) return { error };
 
   const assignment = await db.assignment.create({
-    data: { courseId, ...fields.data, files: { create: await attachmentRows(files) } },
+    data: {
+      courseId,
+      kind,
+      ...fields,
+      files: { create: await attachmentRows(files) },
+      questions: quiz ? { create: quiz.questions.map((question, position) => ({ ...question, position })) } : undefined,
+    },
   });
   revalidatePath(coursePath(courseId));
   revalidatePath(coursePath(courseId) + "/latihan");
-  redirect(assignmentPath(courseId, assignment.id) + "?ok=assignment");
+  redirect(assignmentPath(courseId, assignment.id) + (kind === "KUIS" ? "?ok=quiz" : "?ok=assignment"));
 }
 
 export async function updateAssignment(courseId: string, assignmentId: string, _state: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
   await getTeachingCourse(courseId, user);
 
-  const fields = readAssignment(form);
-  if (!fields.success) return { error: assignmentError };
   const assignment = await db.assignment.findFirst({
     where: { id: assignmentId, courseId },
-    select: { id: true, files: { select: { id: true } } },
+    select: { id: true, kind: true, files: { select: { id: true } } },
   });
   if (!assignment) notFound();
+  const fields = readAssignment(form, assignment.kind);
+  if (!fields) return { error: assignmentError };
+  // Soal kuis hanya dikirim form selama belum ada jawaban; setelah itu soal dikunci agar nilai tetap adil.
+  const quiz = assignment.kind === "KUIS" && form.has("q") ? readQuizQuestions(form) : null;
+  if (quiz && "error" in quiz) return { error: quiz.error };
   const { files, error } = readUploads(form);
   if (error) return { error };
 
@@ -119,10 +143,22 @@ export async function updateAssignment(courseId: string, assignmentId: string, _
   }
 
   // ponytail: instruksi lama tidak diversikan; tambah riwayat versi bila penilaian perlu ditelusuri.
-  await db.assignment.update({
-    where: { id: assignment.id },
-    data: { ...fields.data, files: { deleteMany: { id: { in: removeIds } }, create: await attachmentRows(files) } },
+  const rows = await attachmentRows(files);
+  const locked = await db.$transaction(async (tx) => {
+    if (quiz) {
+      if (await tx.submission.count({ where: { assignmentId: assignment.id } })) return true;
+      await tx.quizQuestion.deleteMany({ where: { assignmentId: assignment.id } });
+      await tx.quizQuestion.createMany({
+        data: quiz.questions.map((question, position) => ({ ...question, position, assignmentId: assignment.id })),
+      });
+    }
+    await tx.assignment.update({
+      where: { id: assignment.id },
+      data: { ...fields, files: { deleteMany: { id: { in: removeIds } }, create: rows } },
+    });
+    return false;
   });
+  if (locked) return { error: "Sudah ada peserta yang mengerjakan kuis ini, jadi soal tidak dapat diubah lagi. Muat ulang halaman." };
   const path = assignmentPath(courseId, assignmentId);
   revalidatePath(coursePath(courseId));
   revalidatePath(coursePath(courseId) + "/latihan");
@@ -190,6 +226,7 @@ export async function submitAnswer(courseId: string, assignmentId: string, _stat
     where: {
       id: assignmentId,
       courseId,
+      kind: "TUGAS",
       course: { teacherId: { not: user.id }, enrollments: { some: { studentId: user.id } } },
     },
     select: { id: true },
@@ -223,6 +260,47 @@ export async function submitAnswer(courseId: string, assignmentId: string, _stat
   revalidatePath(coursePath(courseId) + "/latihan");
   revalidatePath(path);
   redirect(path + "?ok=submitted");
+}
+
+export async function submitQuiz(courseId: string, assignmentId: string, _state: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  if (user.role !== "STUDENT") notFound();
+  const assignment = await db.assignment.findFirst({
+    where: {
+      id: assignmentId,
+      courseId,
+      kind: "KUIS",
+      course: { teacherId: { not: user.id }, enrollments: { some: { studentId: user.id } } },
+    },
+    select: { id: true, questions: { orderBy: { position: "asc" }, select: { id: true, options: true, correctIndex: true } } },
+  });
+  if (!assignment) notFound();
+  if (!assignment.questions.length) return { error: "Kuis ini belum memiliki soal." };
+
+  const choices = assignment.questions.map(({ id, options }) => {
+    const value = form.get("answer." + id);
+    const index = value === null ? -1 : Number(value);
+    return Number.isInteger(index) && index >= 0 && index < options.length ? index : -1;
+  });
+  const unanswered = choices.filter((choice) => choice < 0).length;
+  if (unanswered) return { error: "Masih ada " + unanswered + " soal yang belum dijawab." };
+
+  const { correct, total, score } = scoreQuiz(assignment.questions, choices);
+  try {
+    await db.submission.create({
+      data: { assignmentId: assignment.id, studentId: user.id, answer: "", choices, score, feedback: quizFeedback(correct, total) },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { error: "Kuis ini sudah kamu kerjakan. Muat ulang halaman untuk melihat nilaimu." };
+    }
+    throw error;
+  }
+  const path = assignmentPath(courseId, assignment.id);
+  revalidatePath(coursePath(courseId));
+  revalidatePath(coursePath(courseId) + "/latihan");
+  revalidatePath(path);
+  redirect(path + "?ok=quiz-submitted");
 }
 
 const gradeSchema = z.object({

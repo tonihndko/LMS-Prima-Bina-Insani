@@ -16,3 +16,7 @@ export function Status({ submission, dueAt = null }: { submission?: StatusSubmis
     </span>
   );
 }
+
+export function KindBadge({ kind }: { kind: "TUGAS" | "KUIS" }) {
+  return <span className={"kind-badge kind-" + kind.toLowerCase()}>{kind === "KUIS" ? "Kuis" : "Tugas"}</span>;
+}

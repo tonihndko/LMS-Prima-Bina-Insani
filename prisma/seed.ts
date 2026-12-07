@@ -65,6 +65,26 @@ async function seed() {
     ),
   );
 
+  // Contoh kuis pilihan ganda (dinilai otomatis), satu bab dengan "Membaca distribusi data".
+  await db.assignment.upsert({
+    where: { id: "kuis-ukuran-pemusatan" },
+    update: {},
+    create: {
+      id: "kuis-ukuran-pemusatan",
+      courseId: course.id,
+      kind: "KUIS",
+      title: "Kuis ukuran pemusatan data",
+      instructions: "Pilih satu jawaban yang paling tepat untuk setiap soal. Nilai muncul otomatis setelah jawaban dikirim.",
+      questions: {
+        create: [
+          { position: 0, prompt: "Data penjualan: 3, 5, 5, 7, 30. Ukuran mana yang paling mewakili data ini?", options: ["Rata-rata", "Median", "Jumlah", "Nilai terbesar"], correctIndex: 1 },
+          { position: 1, prompt: "Berapa median dari data 2, 4, 6, 8?", options: ["4", "5", "6", "20"], correctIndex: 1 },
+          { position: 2, prompt: "Nilai yang paling sering muncul dalam data disebut…", options: ["Modus", "Median", "Rata-rata", "Jangkauan"], correctIndex: 0 },
+        ],
+      },
+    },
+  });
+
   const submissions = [
     {
       assignmentId: "distribusi-data",
@@ -229,7 +249,7 @@ async function seedSimulation(raniId: string, password: string) {
   await db.material.createMany({ data: materials, skipDuplicates: true });
 
   // Bab: materi ke-i dan latihan ke-i satu bab, dinamai dari judul materinya. Hanya mengisi yang masih kosong.
-  const demoChapters: Record<string, number> = { "data-kosong": 1, "distribusi-data": 2, "grafik-mingguan": 3 };
+  const demoChapters: Record<string, number> = { "data-kosong": 1, "distribusi-data": 2, "kuis-ukuran-pemusatan": 2, "grafik-mingguan": 3 };
   for (const course of courses) {
     for (const [i, title] of course.materials.entries()) {
       const chapter = `Bab ${i + 1} · ${title}`;

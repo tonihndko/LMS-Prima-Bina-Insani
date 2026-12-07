@@ -25,8 +25,13 @@ export default async function AssignmentsPage({
     <>
       <Flash ok={ok} />
       <header className="page-heading section-toolbar">
-        <div><p className="eyebrow accent">{course.title}</p><h1>Latihan</h1><p className="muted">Daftar latihan dan status pengumpulan.</p></div>
-        {isTeacher && <Link className="button primary" href={coursePath(courseId) + "/latihan/baru"}>Buat latihan</Link>}
+        <div><p className="eyebrow accent">{course.title}</p><h1>Latihan</h1><p className="muted">Tugas dan kuis pilihan ganda per bab, beserta status pengumpulan.</p></div>
+        {isTeacher && (
+          <div className="action-row">
+            <Link className="button secondary" href={coursePath(courseId) + "/latihan/baru?jenis=kuis"}>Buat kuis</Link>
+            <Link className="button primary" href={coursePath(courseId) + "/latihan/baru"}>Buat tugas</Link>
+          </div>
+        )}
       </header>
       {assignments.length ? byChapter(assignments).map(([chapter, list]) => (
         <section key={chapter} className="chapter-group" aria-label={chapter}>
