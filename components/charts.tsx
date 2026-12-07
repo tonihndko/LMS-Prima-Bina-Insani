@@ -21,38 +21,31 @@ export function Donut({ value, total, label }: { value: number; total: number; l
   );
 }
 
+// Histogram nilai per rentang 10 poin. Batang tertinggi biru, lainnya bergaris; batang tumbuh bergantian saat muncul.
 export function ScoreBars({ scores }: { scores: number[] }) {
   if (!scores.length) return null;
   const buckets = Array.from({ length: 10 }, () => 0);
   for (const score of scores) buckets[Math.min(9, Math.floor(score / 10))] += 1;
   const max = Math.max(...buckets);
   return (
-    <figure className="chart bars">
-      <svg viewBox="0 0 300 180" role="img" aria-label={`Distribusi ${scores.length} nilai`}>
-        <defs>
-          <pattern id="cb-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-            <rect width="7" height="7" fill="rgba(37, 99, 235, .06)" />
-            <line className="bars-hatch-line" x1="0" y1="0" x2="0" y2="7" />
-          </pattern>
-        </defs>
-        {[0, 0.5, 1].map((line) => (
-          <line key={line} className="bars-grid" x1="0" x2="300"
-            y1={20 + line * 140} y2={20 + line * 140} />
+    <figure className="chart histo" aria-label={`Distribusi ${scores.length} nilai per rentang 10 poin`}>
+      <div className="histo-area">
+        <i className="histo-guide is-top" aria-hidden="true" />
+        <i className="histo-guide is-mid" aria-hidden="true" />
+        {buckets.map((count, i) => (
+          <div key={i} className={"histo-col" + (count === max ? " is-peak" : "")} title={`${i * 10}–${i === 9 ? 100 : i * 10 + 9}: ${count} nilai`}>
+            <div className="histo-slot">
+              <div className={"histo-fill " + (!count ? "is-empty" : count === max ? "is-peak" : "is-stripe")}
+                style={count ? { height: Math.max(6, (count / max) * 100) + "%", animationDelay: 0.3 + i * 0.06 + "s" } : undefined} />
+            </div>
+            <span className="histo-label">{i * 10}</span>
+          </div>
         ))}
-        {buckets.map((count, index) => {
-          const height = max ? (count / max) * 140 : 0;
-          return (
-            <g key={index}>
-              <rect className={"bars-value" + (count === max ? " is-top" : "")} x={index * 30 + 4} y={160 - height}
-                width="22" height={height} rx="11" />
-              <text className="bars-label" x={index * 30 + 15} y={175} textAnchor="middle">
-                {index * 10}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-      <figcaption>{`${scores.length} nilai terkumpul · tertinggi ${Math.max(...scores)}`}</figcaption>
+      </div>
+      <figcaption className="histo-foot">
+        <span><strong>{scores.length}</strong> nilai terkumpul</span>
+        <span>Nilai tertinggi: <strong>{Math.max(...scores)}</strong></span>
+      </figcaption>
     </figure>
   );
 }

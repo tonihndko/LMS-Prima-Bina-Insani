@@ -72,15 +72,19 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div className="stats" aria-label="Ringkasan administrasi">
         {stats.map(([label, value]) => <article className="stat" key={label}><span>{label}</span><strong><Count value={value} /></strong></article>)}
       </div>
-      <section className="section" aria-labelledby="progres-penilaian">
-        <div className="section-heading">
-          <p className="eyebrow accent">Pemantauan</p>
-          <h2 id="progres-penilaian">Progres penilaian</h2>
+      <section className="section monitor-card" aria-labelledby="progres-penilaian">
+        <div className="monitor-head">
+          <div><p className="eyebrow">Pemantauan</p><h2 id="progres-penilaian">Progres penilaian</h2></div>
+          <span className="monitor-pill">Total jawaban dinilai: <strong>{allScores.length} / {allSubmissions.length}</strong></span>
         </div>
-        <div className="panel chart-panel progress-row">
-          <Gauge value={allScores.length} total={allSubmissions.length} label="Jawaban dinilai" caption={`${allScores.length} dari ${allSubmissions.length} jawaban dinilai`} />
+        <div className="monitor-grid">
+          <div className="monitor-panel">
+            <div className="monitor-panel-head"><span>Tingkat penilaian</span><small>Keseluruhan</small></div>
+            <Gauge value={allScores.length} total={allSubmissions.length} label="Jawaban dinilai" caption={`${allScores.length} dari ${allSubmissions.length} jawaban dinilai`} />
+          </div>
           <ScorePieFilter rows={averages} />
-          <div className="progress-bars">
+          <div className="monitor-panel is-histo">
+            <div className="monitor-panel-head"><span>Distribusi nilai</span><small>Rentang 0–90+</small></div>
             <ScoreBars scores={allScores} />
             {!allScores.length && <p className="empty">Belum ada nilai yang tersimpan.</p>}
           </div>
