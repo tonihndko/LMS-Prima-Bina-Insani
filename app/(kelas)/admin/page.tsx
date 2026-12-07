@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AgreementTable, countPass, PassStackBar, ScoreBars } from "@/components/charts";
+import { AgreementTable, countPass, PassStackBar, ScoreBars, ScorePie } from "@/components/charts";
 import { Count, Gauge } from "@/components/ui/corbel";
 import { CardFilter } from "@/components/card-filter";
 import { Flash } from "@/components/flash";
@@ -59,6 +59,22 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div className="stats" aria-label="Ringkasan administrasi">
         {stats.map(([label, value]) => <article className="stat" key={label}><span>{label}</span><strong><Count value={value} /></strong></article>)}
       </div>
+      <section className="section" aria-labelledby="progres-penilaian">
+        <div className="section-heading">
+          <p className="eyebrow accent">Pemantauan</p>
+          <h2 id="progres-penilaian">Progres penilaian</h2>
+        </div>
+        <div className="panel chart-panel">
+          <div className="chart-stack">
+            <Gauge value={allScores.length} total={allSubmissions.length} label="Jawaban dinilai" caption={`${allScores.length} dari ${allSubmissions.length} jawaban dinilai`} />
+            <ScorePie scores={allScores} />
+          </div>
+          <div>
+            <ScoreBars scores={allScores} />
+            {!allScores.length && <p className="empty">Belum ada nilai yang tersimpan.</p>}
+          </div>
+        </div>
+      </section>
       <section className="section" aria-labelledby="rekap-kelas">
         <div className="section-heading section-toolbar">
           <div><p className="eyebrow accent">Kelas</p><h2 id="rekap-kelas">Rekap kelas</h2></div>
@@ -130,19 +146,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </div>
         </CardFilter>
         <p className="muted small small-gap">Prediksi hanya bahan pertimbangan. Status kelulusan yang berlaku adalah keputusan pengajar.</p>
-      </section>
-      <section className="section" aria-labelledby="progres-penilaian">
-        <div className="section-heading">
-          <p className="eyebrow accent">Pemantauan</p>
-          <h2 id="progres-penilaian">Progres penilaian</h2>
-        </div>
-        <div className="panel chart-panel">
-          <Gauge value={allScores.length} total={allSubmissions.length} label="Jawaban dinilai" caption={`${allScores.length} dari ${allSubmissions.length} jawaban dinilai`} />
-          <div>
-            <ScoreBars scores={allScores} />
-            {!allScores.length && <p className="empty">Belum ada nilai yang tersimpan.</p>}
-          </div>
-        </div>
       </section>
     </>
   );
