@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AgreementTable, countPass, PassStackBar, ScoreBars } from "@/components/charts";
 import { Count, Gauge } from "@/components/ui/corbel";
+import { CardFilter } from "@/components/card-filter";
 import { Flash } from "@/components/flash";
 import { PassBadge } from "@/components/pass-status";
 import { requireAdmin } from "@/lib/access";
@@ -63,7 +64,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <div><p className="eyebrow accent">Kelas</p><h2 id="rekap-kelas">Rekap kelas</h2></div>
           <Link className="button secondary compact" href="/admin/kelas">Kelola kelas</Link>
         </div>
-        <div className="panel table-wrap" tabIndex={0} role="region" aria-label="Tabel rekap kelas">
+        <CardFilter label="Cari kelas atau pengajar">
+<div className="panel table-wrap" tabIndex={0} role="region" aria-label="Tabel rekap kelas">
           <table>
             <thead><tr><th scope="col">Kelas</th><th scope="col">Pengajar</th><th scope="col">Peserta</th><th scope="col">Latihan</th><th scope="col">Dinilai / Terkumpul</th></tr></thead>
             <tbody>
@@ -83,15 +85,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </tbody>
           </table>
         </div>
+        </CardFilter>
       </section>
       <section className="section" aria-labelledby="status-kelulusan">
         <div className="section-heading">
           <p className="eyebrow accent">Evaluasi</p>
           <h2 id="status-kelulusan">Status kelulusan peserta</h2>
         </div>
-        <div className="panel">
+        <CardFilter label="Cari kelas">
+<div className="panel">
           {courses.map((course) => (
-            <div className="class-pass" key={course.id}>
+            <div className="class-pass" key={course.id} data-filter-row>
               <h3><Link className="inline-link" href={"/admin/kelas/" + course.id}>{course.title}</Link></h3>
               <PassStackBar
                 counts={countPass(enrollments.filter((row) => row.courseId === course.id).map((row) => evaluationOf.get(key(row))))}
@@ -101,12 +105,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           ))}
           {!courses.length && <p className="empty">Belum ada kelas.</p>}
         </div>
+        </CardFilter>
         <p className="muted small small-gap">Batang dihitung dari keputusan pengajar terbaru per peserta, bukan dari prediksi.</p>
         <div className="panel section-gap">
           <div className="agreement-head"><h3>Prediksi dibanding keputusan (semua kelas)</h3></div>
           <AgreementTable pairs={pairs} />
         </div>
-        <div className="panel table-wrap section-gap" tabIndex={0} role="region" aria-label="Tabel status kelulusan peserta">
+        <CardFilter label="Cari peserta, kelas, atau status">
+<div className="panel table-wrap section-gap" tabIndex={0} role="region" aria-label="Tabel status kelulusan peserta">
           <table>
             <thead><tr><th scope="col">Peserta</th><th scope="col">Kelas</th><th scope="col">Prediksi</th><th scope="col">Keputusan pengajar</th></tr></thead>
             <tbody>
@@ -122,6 +128,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </tbody>
           </table>
         </div>
+        </CardFilter>
         <p className="muted small small-gap">Prediksi hanya bahan pertimbangan. Status kelulusan yang berlaku adalah keputusan pengajar.</p>
       </section>
       <section className="section" aria-labelledby="progres-penilaian">
